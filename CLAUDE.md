@@ -4,11 +4,23 @@ Dock para Windows 10/11 que pode substituir a barra de tarefas e o menu Iniciar,
 
 ## Situação
 
-- **1.4.0** foi a última versão distribuída antes das Releases (instalador no commit `98b1fb6`).
-- **1.5.0**: atualização com um clique pelo GitHub. Desenvolvida e testada na branch `atualizacoes-github`. Para saber se já saiu, veja as [Releases](https://github.com/thuf86/nexo-dock/releases). Se não saiu, falta: cadastrar o segredo `NEXO_DOCK_UPDATE_PRIVATE_KEY`, levar a branch para a `main` e criar a tag `v1.5.0`.
-- Quem tem a 1.4.0 precisa instalar a 1.5.0 uma vez pelo instalador; depois basta o botão.
+Atualizado em 31/12/2026. Confira antes de confiar: [Releases](https://github.com/thuf86/nexo-dock/releases) e [Actions](https://github.com/thuf86/nexo-dock/actions).
 
-Atualize esta seção a cada versão. Mudanças por versão: `docs/HISTORICO.md`. Pedido original: `docs/PROMPT.md`.
+- **1.4.0**: última versão distribuída, na `main` (código e `instalador/Nexo-Dock-Setup.exe`).
+- **1.5.0**: atualização com um clique pelo GitHub. Pronta na branch `atualizacoes-github`, **ainda não publicada**. O fluxo do GitHub Actions passou inteiro no Windows real.
+- A `main` ainda não tem o workflow, o `docs/PUBLICAR.md` nem o botão novo: tudo isso está na branch.
+
+### Para publicar a 1.5.0, nesta ordem
+
+1. O dono cadastra o segredo `NEXO_DOCK_UPDATE_PRIVATE_KEY` em Settings → Secrets and variables → Actions. O Claude não consegue ver nem criar segredos; peça a confirmação.
+2. Levar `atualizacoes-github` para a `main`. Este arquivo existe nas duas: mantenha a versão mais nova.
+3. Criar e enviar a tag `v1.5.0` e acompanhar os três trabalhos: `compilar`, `publicar` e `confirmar`.
+4. Conferir o manifesto em `releases/latest/download/atualizacao.json` e o resultado de `confirmar`, que atualiza a 1.4.0 pelo botão com o download real. **Essa parte nunca rodou**, porque depende da primeira Release.
+5. Atualizar esta seção e apagar a branch.
+
+Quem tem a 1.4.0 precisa instalar a 1.5.0 uma vez pelo instalador; depois basta o botão. Na 1.5.0 o instalador sai da pasta `instalador/` e passa a ficar nas Releases.
+
+Mudanças por versão: `docs/HISTORICO.md`. Pedido original: `docs/PROMPT.md`.
 
 ## Regras do dono do projeto
 
@@ -55,10 +67,18 @@ A chave privada original fica com o dono e no segredo do GitHub. Nunca coloque n
 - `PollObstruction` consulta a cada 600 ms porque nem toda maximização gera aviso.
 - Espere a dock terminar antes de reabri-la: a segunda instância só avisa a primeira e sai.
 - No instalador, a ordem importa: primeiro provar que o programa novo abre (`--verificar-instalacao`), depois gravar escolhas. A prova tem prazo de 90 s.
+- A restauração da versão anterior insiste em cada arquivo ocupado, porque antivírus e depuradores os seguram por instantes.
+- A 1.4.0 só é reconhecida pelo instalador novo por causa da pasta temporária `NexoDockAtualizacao*`. Não mude esse nome.
 - Caminhos com `\` dentro de um zip se comportam de modo diferente no Linux e no Windows. Confie no resultado do Windows.
 
 ## Ideias e pendências
 
+- Decisão do dono: incluir ou não as duas capturas do Windows dele, que mostram programas instalados.
+- Testar a atualização com o disco realmente cheio; até agora só a mensagem foi conferida.
 - Conferir em computadores reais a lista de `docs/VALIDACAO.md` (reinício, vários monitores, jogos em tela cheia, Microsoft Store).
 - Assinatura digital do instalador, para reduzir o aviso do SmartScreen (`compilar.ps1 -Certificado`).
 - Reduzir o tamanho do instalador, hoje com cerca de 56 MB.
+
+## Como manter esta memória
+
+Ao terminar uma melhoria, atualize a situação, as pendências e os aprendizados. O repositório é público: nada de e-mails, chaves, senhas ou dados do computador do dono.
