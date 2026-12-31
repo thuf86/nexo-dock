@@ -60,7 +60,6 @@ Name: "{autoprograms}\Nexo Dock\Manual do Nexo Dock"; Filename: "{sys}\notepad.e
 Name: "{autodesktop}\Nexo Dock"; Filename: "{app}\NexoDock.exe"; Tasks: areadetrabalho; Check: not Portatil
 
 [Run]
-Filename: "{app}\NexoDock.exe"; Parameters: "{code:ParametrosIniciais}"; StatusMsg: "Aplicando suas escolhas..."; Flags: runhidden waituntilterminated; Check: not Portatil
 Filename: "{app}\NexoDock.exe"; Description: "Abrir o Nexo Dock"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
@@ -95,10 +94,14 @@ end;
 function SetEnvironmentVariable(Nome, Valor: String): Boolean;
 external 'SetEnvironmentVariableW@kernel32.dll stdcall';
 
-{ Um programa danificado deve apenas devolver um erro ao instalador, sem abrir janelas do .NET. }
+function SetErrorMode(Modo: LongWord): LongWord;
+external 'SetErrorMode@kernel32.dll stdcall';
+
+{ Um programa danificado deve apenas devolver um erro ao instalador, sem abrir janelas do .NET ou do Windows. }
 function InitializeSetup: Boolean;
 begin
   SetEnvironmentVariable('DOTNET_DISABLE_GUI_ERRORS', '1');
+  SetErrorMode(3); { SEM_FAILCRITICALERRORS e SEM_NOGPFAULTERRORBOX, herdados pelos programas iniciados aqui }
   Result := True;
 end;
 
@@ -167,7 +170,7 @@ begin
   if Valor then Result := '1' else Result := '0';
 end;
 
-function ParametrosIniciais(Param: String): String;
+function ParametrosIniciais: String;
 begin
   Result := '--configurar';
   if JaConfigurado then begin
@@ -207,12 +210,28 @@ begin
     end;
 end;
 
+{ O programa novo precisa abrir e gravar um arquivo. Há um prazo: uma versão que trava não pode prender o instalador. }
 function InstalacaoFunciona: Boolean;
 var
-  Codigo: Integer;
+  Codigo, Tentativas: Integer;
+  Prova: String;
 begin
-  Result := Exec(Pasta + '\NexoDock.exe', '--verificar-instalacao', Pasta, SW_HIDE, ewWaitUntilTerminated, Codigo) and (Codigo = 0);
-  Log(Format('Verificação do programa instalado: código %d', [Codigo]));
+  Prova := ExpandConstant('{tmp}\prova.txt');
+  Result := Exec(Pasta + '\NexoDock.exe', '--verificar-instalacao="' + Prova + '"', Pasta, SW_HIDE, ewNoWait, Codigo);
+  Tentativas := 0;
+  while Result and not FileExists(Prova) and (Tentativas < 360) do begin
+    Sleep(250);
+    Tentativas := Tentativas + 1;
+  end;
+  Result := Result and FileExists(Prova);
+  if Result then begin
+    Log('O programa instalado abriu corretamente.');
+    Sleep(500);
+  end else begin
+    Log('O programa instalado não abriu no prazo.');
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM NexoDock.exe', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+    Sleep(1000);
+  end;
 end;
 
 procedure VoltarVersaoAnterior;
@@ -231,11 +250,18 @@ begin
   Copia := '';
 end;
 
+{ Primeiro a prova de que o programa abre; só então as escolhas do usuário são gravadas por ele. }
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Codigo: Integer;
 begin
   if CurStep <> ssPostInstall then exit;
   Concluida := InstalacaoFunciona;
-  if Concluida then exit;
+  if Concluida then begin
+    if not Portatil then
+      Exec(Pasta + '\NexoDock.exe', ParametrosIniciais, Pasta, SW_HIDE, ewWaitUntilTerminated, Codigo);
+    exit;
+  end;
   VoltarVersaoAnterior;
   if not WizardSilent then
     MsgBox('A nova versão não pôde ser iniciada. A versão anterior, se havia uma, foi restaurada.', mbError, MB_OK);

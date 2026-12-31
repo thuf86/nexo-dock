@@ -1,10 +1,11 @@
 ﻿<#
 .SYNOPSIS
   Teste real de atualização no Windows: instala a versão anterior, abre a dock, atualiza por cima e confere o resultado.
+  Com -Danificada (um instalador cujo programa não abre), confere também a volta automática à versão anterior.
 .NOTES
   Altera a instalação do Nexo Dock do usuário atual. Só roda em máquinas descartáveis, como as do GitHub Actions.
 #>
-param([Parameter(Mandatory)][string]$Anterior, [Parameter(Mandatory)][string]$Nova, [Parameter(Mandatory)][string]$Versao)
+param([Parameter(Mandatory)][string]$Anterior, [Parameter(Mandatory)][string]$Nova, [Parameter(Mandatory)][string]$Versao, [string]$Danificada = '')
 $ErrorActionPreference = 'Stop'
 if (-not $env:CI) { throw 'Este teste altera a instalação do usuário e só roda no GitHub Actions (variável CI).' }
 $app = "$env:LocalAppData\Programs\Nexo Dock"; $dados = "$env:LocalAppData\NexoDock"; $cfg = "$dados\configuracoes.json"
@@ -40,6 +41,15 @@ try {
   Conferir (@((Get-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').GetValueNames() | Where-Object { $_ -match 'Nexo' }).Count -eq 1) 'inicialização automática preservada'
   if ($barra) { Conferir (-not (Barra)) 'barra continua substituída depois da atualização' }
   Conferir (-not (Test-Path "$dados\versao-anterior")) 'cópia da versão anterior removida'
+
+  if ($Danificada) {
+    $id = (Docks)[0].Id; $antes = Resumo
+    $c = Rodar $Danificada "/SILENT /SUPPRESSMSGBOXES /ATUALIZAR=1 /LOG=`"$env:TEMP\atualizacao.log`""; Write-Host "Instalador danificado terminou com o código $c"
+    Conferir ((VersaoDe "$app\NexoDock.exe") -eq $Versao -and (Get-ItemProperty $reg).DisplayVersion -eq $Versao) 'versão danificada desfeita: a anterior voltou'
+    Conferir (Esperar { $d = Docks; $d.Count -eq 1 -and $d[0].Id -ne $id }) 'dock anterior reaberta depois da falha'; Start-Sleep 8
+    Conferir (Select-String -Path "$dados\logs\nexodock.log" -SimpleMatch '--atualizacao-falhou' -Quiet) 'aviso de falha exibido'
+    Conferir ((Resumo) -ceq $antes) 'configurações preservadas depois da falha'
+  }
 
   $null = Rodar "$app\NexoDock.exe" '--sair'
   Conferir (Esperar { (Docks).Count -eq 0 } 15) 'dock encerrada'

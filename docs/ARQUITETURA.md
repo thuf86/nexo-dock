@@ -41,7 +41,7 @@ installer/  scripts/    Instalador e compilação
 
 **Ícones.** Extraídos em uma thread própria, guardados em memória e em disco (PNG de 128 px), com chave que inclui tamanho e data do arquivo.
 
-**Atualizações.** O manifesto é assinado com ECDSA P-256 e a chave pública está embutida. Assinatura, versão, HTTPS e SHA-256 são conferidos antes de executar o instalador. A chave privada não faz parte do código.
+**Atualizações.** `UpdateFlow` (interface) → `Updater` (rede e disco) → `UpdateVerifier` (regras). O manifesto vem do endereço fixo `releases/latest/download/atualizacao.json` e é assinado com ECDSA P-256; a chave pública está embutida. `Signature` cobre versão, endereço e SHA-256, no formato aceito desde a 1.0.0; `NotesSignature` cobre também as notas. O instalador recebe `/SILENT /ATUALIZAR=1`, encerra a dock pelo caminho normal, guarda a versão atual em `versao-anterior`, troca os arquivos e executa `NexoDock.exe --verificar-instalacao`. Se ele não provar em 90 s que abriu, a cópia volta. Nos dois casos a dock é reaberta. A chave privada só existe no segredo do GitHub Actions.
 
 ## Segurança
 

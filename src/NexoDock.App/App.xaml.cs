@@ -21,7 +21,12 @@ public partial class App : Application
         if (a.Contains("--configurar")) { Configure(a); Environment.Exit(0); }
 
         // Chamado pelo instalador depois de copiar os arquivos: chegar aqui prova que o programa e seus recursos carregam.
-        if (a.Contains("--verificar-instalacao")) Environment.Exit(File.Exists(Nx.RecoveryPath) && Updater.HasPublicKey() ? 0 : 4);
+        if (a.FirstOrDefault(x => x.StartsWith("--verificar-instalacao=", StringComparison.Ordinal)) is { } check)
+        {
+            bool ok = File.Exists(Nx.RecoveryPath) && Updater.HasPublicKey();
+            if (ok) File.WriteAllText(check[(check.IndexOf('=') + 1)..], Nx.Version.ToString());
+            Environment.Exit(ok ? 0 : 4);
+        }
 
         _single = new Mutex(true, @"Local\NexoDock.Instancia", out bool first);
         if (!first)

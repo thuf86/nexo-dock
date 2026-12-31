@@ -49,7 +49,7 @@ public static class UpdateFlow
         body.Children.Add(track); body.Children.Add(status);
 
         CancellationTokenSource? cts = null; bool installing = false; Window w = null!; Button yes = null!, no = null!;
-        void Say(string t) { status.Text = t; status.Visibility = Visibility.Visible; }
+        void Say(string t) { status.Text = t; status.Visibility = Visibility.Visible; status.Margin = new(0, track.Visibility == Visibility.Visible ? 0 : 14, 0, 0); }
         yes = Ui.Button("Atualizar agora", async () =>
         {
             yes.IsEnabled = false; no.Content = "Cancelar"; track.Visibility = Visibility.Visible; fill.Width = 0; Say("Baixando… 0%");

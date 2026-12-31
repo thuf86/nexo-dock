@@ -8,7 +8,8 @@ Dock para Windows 10 e 11 com launcher próprio, widgets, grupos, perfis e temas
 
 | Quero | Arquivo |
 |---|---|
-| Instalar | [`Nexo-Dock-Setup.exe`](instalador/Nexo-Dock-Setup.exe) (sem administrador) |
+| Instalar | [`Nexo-Dock-Setup.exe`](https://github.com/thuf86/nexo-dock/releases/latest/download/Nexo-Dock-Setup.exe) (sem administrador) |
+| Usar sem instalar | [`Nexo-Dock-Portatil.zip`](https://github.com/thuf86/nexo-dock/releases/latest/download/Nexo-Dock-Portatil.zip) |
 | Aprender a usar | [Manual](docs/MANUAL.md) |
 | Voltar à interface original do Windows | [Recuperação](docs/RECUPERACAO.md) ou **Ctrl + Alt + Shift + R** |
 
@@ -54,17 +55,16 @@ O resultado fica em `dist`: instalador, versão portátil e hashes. No Linux use
 
 Para assinar os executáveis, passe `-Certificado <impressão digital>` ao script.
 
-### Publicar uma atualização
+## Atualizações
 
-1. Aumente `Version` em `Directory.Build.props` e compile.
-2. Assine: `dotnet run scripts/assinar-atualizacao.cs -- dist/Nexo-Dock-Setup.exe 1.4.0 <chave-privada.pem> https://endereco/Nexo-Dock-Setup.exe`
-3. Publique o instalador e o `atualizacao.json`.
+No aplicativo: **Configurações → Sobre → Verificar atualizações**. O Nexo Dock consulta as [Releases](https://github.com/thuf86/nexo-dock/releases) deste repositório, confere a assinatura ECDSA P-256 e o SHA-256, instala e reabre. Se a nova versão não abrir, a anterior volta sozinha.
 
-A chave privada foi entregue à parte. **Não a coloque no repositório.** Para trocar o par, gere uma chave ECDSA P-256 e substitua `assets/chave-publica-atualizacao.pem`.
+Para publicar uma versão, veja [Publicar](docs/PUBLICAR.md): basta aumentar o número, descrever as mudanças e criar a tag. O GitHub Actions testa, compila, assina e publica.
 
 ## Documentos
 
 - [Prompt original do projeto](docs/PROMPT.md)
+- [Publicar uma versão](docs/PUBLICAR.md)
 - [Histórico de versões](docs/HISTORICO.md)
 - [Manual do usuário](docs/MANUAL.md)
 - [Procedimento de recuperação](docs/RECUPERACAO.md)

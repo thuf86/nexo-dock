@@ -89,11 +89,15 @@ Um backup automático é criado por dia, e os sete mais recentes são mantidos. 
 
 ## Atualizar
 
-Execute um instalador mais novo: suas configurações são mantidas. Em **Configurações → Atualizações** também é possível verificar um endereço definido por você ou pela sua organização. O Nexo Dock só instala um pacote cuja assinatura e cujo SHA-256 conferem. Nenhum endereço vem configurado.
+Abra **Configurações → Sobre** e clique em **Verificar atualizações**. Se houver uma versão nova, veja as melhorias e escolha **Atualizar agora**: o Nexo Dock baixa, instala e reabre sozinho, mantendo suas configurações. Um backup é criado antes.
+
+Só são aceitas versões com assinatura e SHA-256 corretos. Se a nova versão não funcionar, a anterior volta automaticamente. A versão portátil se atualiza do mesmo jeito, na própria pasta.
+
+Também é possível executar um instalador mais novo por cima.
 
 ## Privacidade
 
-Tudo fica no computador. Não há conta, anúncios nem telemetria. A lista de recentes pode ser desligada e apagada. O histórico da área de transferência existe só na memória e some ao fechar. O único acesso à internet é a verificação de atualizações, quando você pede.
+Tudo fica no computador. Não há conta, anúncios nem telemetria. A lista de recentes pode ser desligada e apagada. O histórico da área de transferência existe só na memória e some ao fechar. O único acesso à internet é a atualização, quando você clica no botão. Ele fala somente com o GitHub e não envia dados seus.
 
 ## Desinstalar
 

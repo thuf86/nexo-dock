@@ -90,7 +90,11 @@ jobs:
           gh release download --repo $env:GITHUB_REPOSITORY --pattern Nexo-Dock-Setup.exe --dir $a 2> $null
           if ($LASTEXITCODE) { cmd /c "git cat-file blob 98b1fb6:instalador/Nexo-Dock-Setup.exe > `"$a\Nexo-Dock-Setup.exe`"" } # 1.4.0, anterior às Releases
           if ($LASTEXITCODE) { throw 'Instalador anterior não encontrado.' }
-          ./scripts/testar-atualizacao.ps1 -Anterior "$a\Nexo-Dock-Setup.exe" -Nova (Resolve-Path dist/Nexo-Dock-Setup.exe) -Versao $env:VERSAO
+          # Instalador de teste com o programa danificado, para provar a volta automática à versão anterior.
+          $x = "$env:RUNNER_TEMP/danificada"; New-Item "$x/dist" -ItemType Directory | Out-Null
+          Copy-Item installer, assets $x -Recurse; Copy-Item dist/app "$x/dist" -Recurse; [IO.File]::WriteAllBytes("$x/dist/app/NexoDock.dll", [byte[]]::new(1000))
+          & $env:ISCC /Qp /DVersao=99.0.0 "$x/installer/NexoDock.iss"; if ($LASTEXITCODE) { throw 'Instalador de teste não gerado.' }
+          ./scripts/testar-atualizacao.ps1 -Anterior "$a\Nexo-Dock-Setup.exe" -Nova (Resolve-Path dist/Nexo-Dock-Setup.exe) -Versao $env:VERSAO -Danificada "$x\dist\Nexo-Dock-Setup.exe"
 
       - name: Conferir o botão na interface do aplicativo instalado
         run: ./scripts/testar-botao.ps1 -Instalador (Resolve-Path dist/Nexo-Dock-Setup.exe)
