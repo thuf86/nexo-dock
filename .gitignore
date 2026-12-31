@@ -1,0 +1,8 @@
+bin/
+obj/
+dist/
+.vs/
+*.user
+*privada*.pem
+*.pfx
+*.p12

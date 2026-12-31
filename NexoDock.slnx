@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NexoDock.App/NexoDock.App.csproj" />
+    <Project Path="src/NexoDock.Core/NexoDock.Core.csproj" />
+    <Project Path="src/NexoDock.Recovery/NexoDock.Recovery.csproj" />
+    <Project Path="src/NexoDock.Windows/NexoDock.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NexoDock.Core.Tests/NexoDock.Core.Tests.csproj" />
+  </Folder>
+</Solution>

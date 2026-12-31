@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>NexoDock</AssemblyName>
+    <RootNamespace>NexoDock.App</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <AssemblyTitle>Nexo Dock</AssemblyTitle>
+    <ApplicationIcon>Assets/nexodock.ico</ApplicationIcon>
+    <ApplicationManifest>../NexoDock.Recovery/app.manifest</ApplicationManifest>
+    <TieredPGO>true</TieredPGO>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../NexoDock.Windows/NexoDock.Windows.csproj" />
+    <PackageReference Include="System.Data.OleDb" Version="10.0.0" />
+    <Resource Include="Assets/logo.png;Assets/nexodock.ico;Assets/Fonts/*.otf" />
+    <EmbeddedResource Include="../../assets/chave-publica-atualizacao.pem" LogicalName="chave-publica.pem" />
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="6" />
+  </ItemGroup>
+</Project>

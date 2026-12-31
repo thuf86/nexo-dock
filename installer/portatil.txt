@@ -1,0 +1,2 @@
+Este arquivo ativa o modo portátil do Nexo Dock: as configurações ficam na pasta "Dados", ao lado do programa.
+A substituição da barra de tarefas e a inicialização automática vêm desligadas; você pode ativá-las nas configurações.
