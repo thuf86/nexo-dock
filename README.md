@@ -75,7 +75,9 @@ A chave privada foi entregue à parte. **Não a coloque no repositório.** Para 
 
 ## Licença
 
-O Nexo Dock pertence a [thuf86](https://github.com/thuf86) e pode ser usado, copiado e modificado por qualquer pessoa, desde que o aviso de autoria seja mantido. É fornecido sem garantia. Veja a [licença MIT](LICENSE).
+O Nexo Dock pertence a [thuf86](https://github.com/thuf86) e pode ser usado, copiado e modificado por qualquer pessoa, desde que o aviso de autoria seja mantido. **Não é permitido vendê-lo**, nem vender produtos ou serviços cujo valor venha principalmente dele. É fornecido sem garantia. Veja a [licença](LICENSE): MIT com a condição Commons Clause.
+
+As peças de terceiros listadas abaixo seguem as próprias licenças.
 
 ## Licenças de terceiros
 
