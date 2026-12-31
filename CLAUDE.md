@@ -22,6 +22,10 @@ Quem tem a 1.4.0 precisa instalar a 1.5.0 uma vez pelo instalador; depois basta 
 
 Mudanças por versão: `docs/HISTORICO.md`. Pedido original: `docs/PROMPT.md`.
 
+## Padrões obrigatórios
+
+**A cada construção nova, siga [`docs/PADROES.md`](docs/PADROES.md)**: interface, textos, código, testes e publicação iguais aos que já existem. Leia esse arquivo antes de escrever código. Resumo: reutilizar as peças prontas, opções em Configurações, português simples, cores só pelos recursos `Nx.*`, teste de verdade antes de dizer que está pronto e memória atualizada no fim.
+
 ## Regras do dono do projeto
 
 - Não encerrar o Explorer de forma permanente, não remover nem alterar partes protegidas do Windows e não exigir administrador.
