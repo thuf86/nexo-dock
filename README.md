@@ -68,6 +68,7 @@ Para publicar uma versão, veja [Publicar](docs/PUBLICAR.md): basta aumentar o n
 - [Histórico de versões](docs/HISTORICO.md)
 - [Manual do usuário](docs/MANUAL.md)
 - [Procedimento de recuperação](docs/RECUPERACAO.md)
+- [Padrões do projeto](docs/PADROES.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Relatório de desempenho](docs/DESEMPENHO.md)
 - [Relatório de compatibilidade e limitações](docs/COMPATIBILIDADE.md)
