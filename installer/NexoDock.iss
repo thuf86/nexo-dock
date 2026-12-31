@@ -189,7 +189,22 @@ begin
   if not WizardSilent then Result := Result + ' --assistente=0';
 end;
 
-function CopiarPasta(Origem, Destino: String): Boolean;
+{ Antivírus e indexadores seguram arquivos por instantes: insiste por até 10 s em cada um. }
+function CopiarArquivo(Origem, Destino: String): Boolean;
+var
+  Tentativas: Integer;
+begin
+  Tentativas := 0;
+  Result := CopyFile(Origem, Destino, False);
+  while not Result and (Tentativas < 20) do begin
+    Sleep(500);
+    Tentativas := Tentativas + 1;
+    Result := CopyFile(Origem, Destino, False);
+  end;
+  if not Result then Log('Não foi possível copiar ' + Origem);
+end;
+
+function CopiarPasta(Origem, Destino: String; Insistir: Boolean): Boolean;
 var
   Item: TFindRec;
 begin
@@ -201,10 +216,10 @@ begin
         if Item.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then begin
           { Os dados da versão portátil não são tocados pela atualização. }
           if CompareText(Item.Name, 'Dados') <> 0 then
-            Result := CopiarPasta(Origem + '\' + Item.Name, Destino + '\' + Item.Name);
+            Result := CopiarPasta(Origem + '\' + Item.Name, Destino + '\' + Item.Name, Insistir) and Result;
         end else
-          Result := CopyFile(Origem + '\' + Item.Name, Destino + '\' + Item.Name, False);
-      until not Result or not FindNext(Item);
+          Result := CopiarArquivo(Origem + '\' + Item.Name, Destino + '\' + Item.Name) and Result;
+      until not (Result or Insistir) or not FindNext(Item);
     finally
       FindClose(Item);
     end;
@@ -238,7 +253,7 @@ procedure VoltarVersaoAnterior;
 begin
   if Copia = '' then exit;
   Log('Restaurando a versão anterior de ' + Copia);
-  if not CopiarPasta(Copia, Pasta) then begin
+  if not CopiarPasta(Copia, Pasta, True) then begin
     { A cópia é mantida: ainda pode ser usada manualmente. }
     Log('A versão anterior não pôde ser restaurada por completo.');
     Copia := '';
@@ -316,7 +331,7 @@ begin
   RegQueryStringValue(HKCU, ChaveDesinstalar, 'DisplayVersion', VersaoAnterior);
   if Portatil then Copia := Pasta + '\Dados\versao-anterior' else Copia := PastaDados + '\versao-anterior';
   DelTree(Copia, True, True, True);
-  if not CopiarPasta(Pasta, Copia) then begin
+  if not CopiarPasta(Pasta, Copia, False) then begin
     DelTree(Copia, True, True, True);
     Copia := '';
     Result := 'Não há espaço em disco para guardar a versão atual. Libere espaço e tente novamente.';
