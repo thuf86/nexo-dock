@@ -92,6 +92,9 @@ jobs:
           if ($LASTEXITCODE) { throw 'Instalador anterior não encontrado.' }
           ./scripts/testar-atualizacao.ps1 -Anterior "$a\Nexo-Dock-Setup.exe" -Nova (Resolve-Path dist/Nexo-Dock-Setup.exe) -Versao $env:VERSAO
 
+      - name: Conferir o botão na interface do aplicativo instalado
+        run: ./scripts/testar-botao.ps1 -Instalador (Resolve-Path dist/Nexo-Dock-Setup.exe)
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nexo-dock
@@ -160,3 +163,28 @@ jobs:
             Start-Sleep 6
           }
           throw 'O endereço oficial ainda não serve o novo manifesto.'
+
+  # Prova final em uma máquina limpa: o aplicativo anterior se atualiza sozinho pela versão que acabou de ser publicada.
+  confirmar:
+    needs: [compilar, publicar]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Atualizar pelo botão do aplicativo
+        env:
+          VERSAO: ${{ needs.compilar.outputs.versao }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $a = "$env:RUNNER_TEMP/anterior"; New-Item $a -ItemType Directory | Out-Null
+          $tag = gh release list --repo $env:GITHUB_REPOSITORY --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' | Where-Object { $_ -ne "v$env:VERSAO" } | Select-Object -First 1
+          if ($tag) { gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern Nexo-Dock-Setup.exe --dir $a }
+          else { cmd /c "git cat-file blob 98b1fb6:instalador/Nexo-Dock-Setup.exe > `"$a\Nexo-Dock-Setup.exe`"" } # 1.4.0, anterior às Releases
+          if ($LASTEXITCODE) { throw 'Instalador anterior não encontrado.' }
+          ./scripts/testar-botao.ps1 -Instalador "$a\Nexo-Dock-Setup.exe" -Versao $env:VERSAO

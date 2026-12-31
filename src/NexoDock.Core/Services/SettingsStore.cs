@@ -113,7 +113,7 @@ public sealed class SettingsStore(string file, string backupDir)
             Directory.CreateDirectory(customIconDir);
             foreach (var i in zip.Entries.Where(x => x.FullName.StartsWith("icones/", StringComparison.Ordinal) && x.Name.Length > 0 && x.Length < 10_000_000))
                 // Apenas o nome do arquivo é usado: impede que um backup adulterado grave fora da pasta.
-                if (Path.GetFileName(i.Name) == i.Name && i.Name.IndexOfAny(['\\', ':']) < 0)
+                if (i.FullName == "icones/" + i.Name && Path.GetFileName(i.Name) == i.Name && i.Name.IndexOfAny(['\\', ':']) < 0)
                     i.ExtractToFile(Path.Combine(customIconDir, i.Name), true);
         }
         return s;
