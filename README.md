@@ -73,6 +73,10 @@ A chave privada foi entregue à parte. **Não a coloque no repositório.** Para 
 - [Relatório de compatibilidade e limitações](docs/COMPATIBILIDADE.md)
 - [Roteiro de validação no Windows](docs/VALIDACAO.md)
 
+## Licença
+
+O Nexo Dock pertence a [thuf86](https://github.com/thuf86) e pode ser usado, copiado e modificado por qualquer pessoa, desde que o aviso de autoria seja mantido. É fornecido sem garantia. Veja a [licença MIT](LICENSE).
+
 ## Licenças de terceiros
 
 Fonte Inter (SIL OFL 1.1), ícones Lucide (ISC) e .NET (MIT). Textos em `docs/licencas`.
