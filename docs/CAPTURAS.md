@@ -120,11 +120,7 @@ Feitas em ambiente de teste (Wine), por isso alguns ícones de programas são di
 
 ![Backup e restauração](imagens/configuracoes/11-backup-e-restauracao.png)
 
-### Atualizações
+### Sobre e atualizações
 
-![Atualizações](imagens/configuracoes/12-atualizacoes.png)
-
-### Sobre
-
-![Sobre](imagens/configuracoes/13-sobre.png)
+![Sobre e atualizações](imagens/configuracoes/12-sobre.png)
 

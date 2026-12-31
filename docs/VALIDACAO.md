@@ -2,7 +2,7 @@
 
 ## Já verificado
 
-Ambiente: Wine 9, renderização por software, 31/12/2026. Testes automáticos: `dotnet test tests/NexoDock.Core.Tests`, 95 aprovados.
+Ambiente: Wine 9, renderização por software, 31/12/2026. Testes automáticos: `dotnet test tests/NexoDock.Core.Tests`, 98 aprovados.
 
 | Área | Verificado |
 |---|---|
@@ -16,9 +16,18 @@ Ambiente: Wine 9, renderização por software, 31/12/2026. Testes automáticos: 
 | Bandeja | Barra aparece, permanece com o ponteiro sobre ela e some depois |
 | Tela | 100% e 150%, troca de resolução, dois monitores, tela cheia |
 | Dock | Quatro lados, modos, seis temas, arrastar, agrupar e remover, ocultação automática e inteligente |
-| Outros | Lupa de pesquisa, ligar e desligar itens da dock, atualização da 1.0.0 para a 1.1.0, launcher, tecla Windows, 13 seções de configurações, perfis, backup e restauração, versão portátil sem escrita no registro |
+| Outros | Lupa de pesquisa, ligar e desligar itens da dock, atualização da 1.0.0 para a 1.1.0, launcher, tecla Windows, 12 seções de configurações, perfis, backup e restauração, versão portátil sem escrita no registro |
 
 A verificação achou e corrigiu, entre outros, quatro defeitos de recuperação: a barra era ocultada de novo logo após uma saída normal, a exibição da bandeja sofria do mesmo problema, uma saída normal podia ser confundida com falha, e encerrar a dock com o assistente inicial aberto contava como resposta.
+
+### Atualização
+
+| Onde | Verificado |
+|---|---|
+| Windows real (GitHub Actions, Windows Server, a cada envio) | 98 testes, incluindo a assinatura ECDSA; instalação da versão anterior e atualização por cima com a barra substituída; configurações, início automático e instância única mantidos; versão danificada desfeita e anterior reaberta; barra devolvida ao sair; botão da interface |
+| Wine, com um servidor local no lugar do GitHub | Sem atualização, versão nova, recusar, cancelar no meio, progresso, sem conexão, GitHub fora do ar, manifesto ausente, ilegível ou adulterado (endereço ou notas), download interrompido, arquivo corrompido, atualização completa pela instalada e pela portátil |
+
+O Wine não implementa ECDSA: ali, a assinatura foi conferida por um verificador só de teste, que não faz parte do produto. Disco cheio foi verificado apenas pela mensagem, em teste automático.
 
 ## Falta verificar em Windows real
 
