@@ -1,0 +1,162 @@
+name: Compilar e publicar
+
+# Envio comum: compila, testa e guarda os arquivos, sem publicar.
+# Tag vX.Y.Z ou "Run workflow" (só quem tem permissão de escrita): publica a versão.
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths-ignore: ['docs/imagens/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  PUBLICAR: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  compilar:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Conferir versão e autorização para publicar
+        id: versao
+        env:
+          TEM_CHAVE: ${{ secrets.NEXO_DOCK_UPDATE_PRIVATE_KEY != '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup[0].Version
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Versão inválida: $v" }
+          "versao=$v" >> $env:GITHUB_OUTPUT
+          ./scripts/notas-da-versao.ps1 $v "$env:RUNNER_TEMP/notas.txt"
+          if ($env:PUBLICAR -eq 'true') {
+            if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "A tag $env:GITHUB_REF_NAME não corresponde à versão $v." }
+            if ($env:GITHUB_REF_TYPE -ne 'tag' -and $env:GITHUB_REF_NAME -ne 'main') { throw 'A publicação manual só é permitida a partir da main.' }
+            if ($env:TEM_CHAVE -ne 'true') { throw 'Cadastre o segredo NEXO_DOCK_UPDATE_PRIVATE_KEY em Settings > Secrets and variables > Actions.' }
+            gh release view "v$v" --repo $env:GITHUB_REPOSITORY *> $null
+            if ($LASTEXITCODE -eq 0) { throw "A versão $v já foi publicada. Aumente a versão." }
+            $global:LASTEXITCODE = 0
+          }
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Preparar o Inno Setup 7
+        run: |
+          $z = "$env:RUNNER_TEMP/inno.zip"
+          Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/tools.innosetup/7.1.1/tools.innosetup.7.1.1.nupkg' -OutFile $z
+          if ((Get-FileHash $z).Hash -ne '116cc1548c861f2f9bb9aef9b3017ed834e49804b6435853a8b6ba2e8f76ba67') { throw 'O pacote do Inno Setup não confere.' }
+          Expand-Archive $z "$env:RUNNER_TEMP/inno"
+          "ISCC=$env:RUNNER_TEMP/inno/tools/ISCC.exe" >> $env:GITHUB_ENV
+
+      - name: Restaurar dependências
+        run: |
+          foreach ($p in 'src/NexoDock.App', 'src/NexoDock.Recovery', 'tests/NexoDock.Core.Tests') { dotnet restore $p; if ($LASTEXITCODE) { exit 1 } }
+
+      - name: Testar, compilar e gerar instalador e versão portátil
+        run: ./scripts/compilar.ps1
+
+      - name: Validar os arquivos gerados
+        env:
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          foreach ($f in 'Nexo-Dock-Setup.exe', 'Nexo-Dock-Portatil.zip') { if ((Get-Item "dist/$f").Length -lt 20MB) { throw "$f está incompleto." } }
+          foreach ($f in 'dist/Nexo-Dock-Setup.exe', 'dist/app/NexoDock.exe') { $x = (Get-Item $f).VersionInfo.ProductVersion.Trim(); if ($x -ne $env:VERSAO) { throw "$f tem a versão $x." } }
+
+      - name: Atualizar uma instalação real da versão anterior
+        env:
+          VERSAO: ${{ steps.versao.outputs.versao }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $a = "$env:RUNNER_TEMP/anterior"; New-Item $a -ItemType Directory | Out-Null
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern Nexo-Dock-Setup.exe --dir $a 2> $null
+          if ($LASTEXITCODE) { cmd /c "git cat-file blob 98b1fb6:instalador/Nexo-Dock-Setup.exe > `"$a\Nexo-Dock-Setup.exe`"" } # 1.4.0, anterior às Releases
+          if ($LASTEXITCODE) { throw 'Instalador anterior não encontrado.' }
+          ./scripts/testar-atualizacao.ps1 -Anterior "$a\Nexo-Dock-Setup.exe" -Nova (Resolve-Path dist/Nexo-Dock-Setup.exe) -Versao $env:VERSAO
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nexo-dock
+          path: |
+            dist/Nexo-Dock-Setup.exe
+            dist/Nexo-Dock-Portatil.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publicar:
+    needs: compilar
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSAO: ${{ needs.compilar.outputs.versao }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nexo-dock
+          path: pacote
+
+      # A chave só existe nesta etapa, na memória do processo que assina.
+      - name: Gerar e assinar o manifesto
+        env:
+          NEXO_DOCK_UPDATE_PRIVATE_KEY: ${{ secrets.NEXO_DOCK_UPDATE_PRIVATE_KEY }}
+        run: |
+          ./scripts/notas-da-versao.ps1 $env:VERSAO "$env:RUNNER_TEMP/notas.txt"
+          dotnet run scripts/assinar-atualizacao.cs -- pacote/Nexo-Dock-Setup.exe $env:VERSAO env:NEXO_DOCK_UPDATE_PRIVATE_KEY "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSAO/Nexo-Dock-Setup.exe" "$env:RUNNER_TEMP/notas.txt"
+          if ($LASTEXITCODE) { throw 'O manifesto não foi assinado.' }
+
+      - name: Conferir o manifesto e gerar os hashes
+        run: |
+          dotnet run scripts/assinar-atualizacao.cs -- --conferir pacote/atualizacao.json pacote/Nexo-Dock-Setup.exe $env:VERSAO
+          if ($LASTEXITCODE) { throw 'O manifesto não confere.' }
+          $l = Get-ChildItem pacote -File | Sort-Object Name | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_).Hash.ToLower(), $_.Name }
+          [IO.File]::WriteAllText("$PWD/pacote/SHA256SUMS.txt", ($l -join "`n") + "`n"); $l
+
+      # Rascunho primeiro: a versão só fica visível depois que todos os arquivos subiram.
+      - name: Publicar a versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $t = "v$env:VERSAO"; $r = $env:GITHUB_REPOSITORY
+          gh release create $t --repo $r --target $env:GITHUB_SHA --title "Nexo Dock $env:VERSAO" --notes-file "$env:RUNNER_TEMP/notas.txt" --draft (Get-ChildItem pacote -File).FullName
+          if ($LASTEXITCODE) { throw 'A versão não foi criada.' }
+          gh release edit $t --repo $r --draft=false --latest
+          if ($LASTEXITCODE) { throw 'A versão não foi publicada.' }
+
+      - name: Validar o endereço oficial
+        run: |
+          for ($i = 0; $i -lt 10; $i++) {
+            Invoke-WebRequest "https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download/atualizacao.json" -OutFile oficial.json -SkipHttpErrorCheck
+            if ((Get-FileHash oficial.json).Hash -eq (Get-FileHash pacote/atualizacao.json).Hash) { 'Endereço oficial no ar.'; exit 0 }
+            Start-Sleep 6
+          }
+          throw 'O endereço oficial ainda não serve o novo manifesto.'

@@ -133,7 +133,7 @@ public static class SettingsNormalizer
     /// <summary>Garante invariantes que a interface pressupõe, mesmo com arquivo editado à mão.</summary>
     public static AppSettings Normalize(AppSettings s)
     {
-        s.General ??= new(); s.Animation ??= new(); s.Launcher ??= new(); s.Hotkeys ??= new(); s.Updates ??= new();
+        s.General ??= new(); s.Animation ??= new(); s.Launcher ??= new(); s.Hotkeys ??= new();
         s.Profiles ??= []; s.CustomThemes ??= [];
         s.Launcher.Favorites ??= []; s.Launcher.Categories ??= [];
         Remove(s.Profiles, p => p is null);

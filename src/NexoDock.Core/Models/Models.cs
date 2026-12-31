@@ -177,13 +177,6 @@ public sealed class HotkeySettings : ObservableObject
     public string EmergencyRestore { get; set => Set(ref field, value); } = "Ctrl+Alt+Shift+R";
 }
 
-public sealed class UpdateSettings : ObservableObject
-{
-    /// <summary>Endereço HTTPS do manifesto. Vazio = nenhuma conexão de rede é feita.</summary>
-    public string ManifestUrl { get; set => Set(ref field, value); } = "";
-    public string LastCheck { get; set => Set(ref field, value); } = "";
-}
-
 public sealed class AppSettings : ObservableObject
 {
     public const int CurrentSchema = 3;
@@ -194,7 +187,6 @@ public sealed class AppSettings : ObservableObject
     public AnimationSettings Animation { get; set => Set(ref field, value); } = new();
     public LauncherSettings Launcher { get; set => Set(ref field, value); } = new();
     public HotkeySettings Hotkeys { get; set => Set(ref field, value); } = new();
-    public UpdateSettings Updates { get; set => Set(ref field, value); } = new();
     public ObservableCollection<DockProfile> Profiles { get; set => Set(ref field, value); } = [];
     public ObservableCollection<ThemeDefinition> CustomThemes { get; set => Set(ref field, value); } = [];
 

@@ -20,6 +20,9 @@ public partial class App : Application
         var a = e.Args;
         if (a.Contains("--configurar")) { Configure(a); Environment.Exit(0); }
 
+        // Chamado pelo instalador depois de copiar os arquivos: chegar aqui prova que o programa e seus recursos carregam.
+        if (a.Contains("--verificar-instalacao")) Environment.Exit(File.Exists(Nx.RecoveryPath) && Updater.HasPublicKey() ? 0 : 4);
+
         _single = new Mutex(true, @"Local\NexoDock.Instancia", out bool first);
         if (!first)
         {
@@ -45,6 +48,9 @@ public partial class App : Application
             else if (a.Contains("--recuperado")) Controls.Toast.Show("O Nexo Dock se recuperou de uma falha.", "info");
             else if (Nx.Outcome == LoadOutcome.RecoveredFromBackup) Controls.Toast.Show("As configurações foram recuperadas de uma cópia de segurança.", "backup");
             else if (Nx.Outcome == LoadOutcome.ResetAfterCorruption) Controls.Toast.Show("As configurações estavam ilegíveis e foram redefinidas. O arquivo original foi preservado.", "warning");
+            else if (a.Contains("--atualizado")) Controls.Toast.Show($"Atualização concluída. Você está na versão {Nx.Version}.", "check");
+            else if (a.Contains("--atualizacao-falhou")) Controls.Toast.Show("A atualização não foi concluída. A versão anterior foi mantida.", "warning");
+            Updater.CleanTemp();
             if (a.Contains("--configuracoes")) Settings.SettingsWindow.Open();
         }
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>

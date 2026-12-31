@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Compila o Nexo Dock no Windows: testes, publicação, versão portátil e instalador.
 .EXAMPLE
@@ -35,8 +35,9 @@ Copy-Item dist\app 'dist\portatil\Nexo Dock' -Recurse
 Copy-Item installer\portatil.txt 'dist\portatil\Nexo Dock'
 Compress-Archive 'dist\portatil\Nexo Dock' dist\Nexo-Dock-Portatil.zip -Force
 Remove-Item dist\portatil -Recurse -Force
+if (Test-Path dist\Nexo-Dock-Setup.exe) { Remove-Item dist\Nexo-Dock-Setup.exe }
 
-$iscc = @("$env:ProgramFiles\Inno Setup 7\ISCC.exe", "$env:LocalAppData\Programs\Inno Setup 7\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+$iscc = @($env:ISCC, "$env:ProgramFiles\Inno Setup 7\ISCC.exe", "$env:LocalAppData\Programs\Inno Setup 7\ISCC.exe") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if ($iscc) { Executar $iscc @('/Qp', "/DVersao=$versao", 'installer\NexoDock.iss'); Assinar @('dist\Nexo-Dock-Setup.exe') }
 else { Write-Warning 'Inno Setup 7 não encontrado: instalador não gerado. https://jrsoftware.org/isdl.php' }
 

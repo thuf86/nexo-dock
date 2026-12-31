@@ -404,6 +404,38 @@ public class SafetyTests
         Assert.False(UpdateVerifier.IsAllowedUrl("http://x/y")); Assert.False(UpdateVerifier.HashMatches("", ""));
     }
 
+    [Fact]
+    public void Notas_adulteradas_sao_recusadas_e_versoes_antigas_continuam_aceitando()
+    {
+        using var k = ECDsa.Create(ECCurve.NamedCurves.nistP256); string pri = k.ExportPkcs8PrivateKeyPem(), pub = k.ExportSubjectPublicKeyInfoPem();
+        var m = new UpdateManifest { Version = "2.0.0", Url = "https://x/y.exe", Sha256 = new string('a', 64), Notes = "Melhorias" };
+        m.Signature = UpdateVerifier.Sign(m, pri); Assert.False(UpdateVerifier.VerifyAll(m, pub));
+        m.NotesSignature = UpdateVerifier.SignNotes(m, pri); Assert.True(UpdateVerifier.VerifyAll(m, pub));
+        m.Notes = "Outra coisa"; Assert.False(UpdateVerifier.VerifyAll(m, pub)); Assert.True(UpdateVerifier.VerifySignature(m, pub)); // 1.4.0
+        Assert.True(UpdateVerifier.IsAllowedUrl(UpdateVerifier.OfficialManifest));
+    }
+
+    [Fact]
+    public void Mensagens_de_erro_da_atualizacao()
+    {
+        static HttpRequestException H(HttpRequestError e, System.Net.HttpStatusCode? c = null) => new(e, "x", null, c);
+        Assert.Contains("Sem conexão", UpdateErrors.Message(H(HttpRequestError.NameResolutionError), false));
+        Assert.Contains("acessar o GitHub", UpdateErrors.Message(H(HttpRequestError.ConnectionError), false));
+        Assert.Contains("acessar o GitHub", UpdateErrors.Message(new TaskCanceledException(), false));
+        Assert.Contains("indisponível", UpdateErrors.Message(H(HttpRequestError.Unknown, System.Net.HttpStatusCode.BadGateway), false));
+        Assert.Contains("consultar", UpdateErrors.Message(H(HttpRequestError.Unknown, System.Net.HttpStatusCode.NotFound), false));
+        Assert.Contains("download", UpdateErrors.Message(H(HttpRequestError.ConnectionError), true));
+        Assert.Equal(UpdateErrors.NoSpace, UpdateErrors.Message(new IOException("x", unchecked((int)0x80070070)), true));
+        Assert.Equal("motivo", UpdateErrors.Message(new InvalidDataException("motivo"), true));
+    }
+
+    [Fact]
+    public void Configuracao_da_versao_1_4_continua_legivel()
+    {
+        var json = SettingsStore.Serialize(DefaultSettings.Create()).Replace("\"Hotkeys\":", "\"Updates\": { \"ManifestUrl\": \"https://x/y\", \"LastCheck\": \"01/01/2026\" }, \"Hotkeys\":");
+        Assert.Contains("ManifestUrl", json); Assert.NotEmpty(SettingsStore.Deserialize(json).Profiles);
+    }
+
     [Theory]
     [InlineData("Ctrl+Alt+Space", true)] [InlineData("Win+F5", true)] [InlineData("F9", true)] [InlineData("A", false)] [InlineData("Shift+A", false)] [InlineData("Ctrl+", false)] [InlineData("Ctrl+A+B", false)]
     public void Atalhos(string s, bool ok) => Assert.Equal(ok, Hotkey.TryParse(s, out _));

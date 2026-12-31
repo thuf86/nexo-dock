@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.5.0
+- Atualização com um clique: em Configurações → Sobre, use Verificar atualizações. O download, a instalação e a reabertura são automáticos.
+- Se uma atualização falhar, a versão anterior volta sozinha.
+- Suas configurações são salvas e mantidas em cada atualização.
+
 ## 1.4.0
 - Ocultar em tela cheia: a dock some quando um programa é maximizado ou ocupa a tela, aparece com o mouse na borda e volta quando ele fecha. É o novo padrão.
 

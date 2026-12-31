@@ -3,8 +3,9 @@
 ;
 ; Instalação silenciosa: Nexo-Dock-Setup.exe /VERYSILENT [/TEMA=nexo-dark|nexo-light|...|auto] [/POSICAO=Bottom|Top|Left|Right]
 ;                        [/SUBSTITUIR=1] [/INICIAR=0]
+; Atualização pedida pelo aplicativo: /SILENT /ATUALIZAR=1 [/PORTATIL=1 /DIR=pasta]. A versão anterior é guardada e volta se algo falhar.
 #ifndef Versao
-  #define Versao "1.4.0"
+  #define Versao "1.5.0"
 #endif
 
 [Setup]
@@ -35,6 +36,7 @@ WizardSmallImageFile=logo-55.png,logo-110.png,logo-138.png
 Compression=lzma2/ultra64
 SolidCompression=yes
 CloseApplications=no
+Uninstallable=not Portatil
 SetupLogging=yes
 
 [Languages]
@@ -51,17 +53,15 @@ Type: files; Name: "{app}\*.dll"
 Source: "..\dist\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,portatil.txt,Dados"
 
 [Icons]
-Name: "{autoprograms}\Nexo Dock\Nexo Dock"; Filename: "{app}\NexoDock.exe"
-Name: "{autoprograms}\Nexo Dock\Configurações do Nexo Dock"; Filename: "{app}\NexoDock.exe"; Parameters: "--configuracoes"
-Name: "{autoprograms}\Nexo Dock\Restaurar interface do Windows"; Filename: "{app}\NexoDock.Recovery.exe"; Comment: "Devolve a barra de tarefas e o menu Iniciar originais"
-Name: "{autoprograms}\Nexo Dock\Manual do Nexo Dock"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\MANUAL.md"""
-Name: "{autodesktop}\Nexo Dock"; Filename: "{app}\NexoDock.exe"; Tasks: areadetrabalho
+Name: "{autoprograms}\Nexo Dock\Nexo Dock"; Filename: "{app}\NexoDock.exe"; Check: not Portatil
+Name: "{autoprograms}\Nexo Dock\Configurações do Nexo Dock"; Filename: "{app}\NexoDock.exe"; Parameters: "--configuracoes"; Check: not Portatil
+Name: "{autoprograms}\Nexo Dock\Restaurar interface do Windows"; Filename: "{app}\NexoDock.Recovery.exe"; Comment: "Devolve a barra de tarefas e o menu Iniciar originais"; Check: not Portatil
+Name: "{autoprograms}\Nexo Dock\Manual do Nexo Dock"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\MANUAL.md"""; Check: not Portatil
+Name: "{autodesktop}\Nexo Dock"; Filename: "{app}\NexoDock.exe"; Tasks: areadetrabalho; Check: not Portatil
 
 [Run]
-Filename: "{app}\NexoDock.exe"; Parameters: "{code:ParametrosIniciais}"; StatusMsg: "Aplicando suas escolhas..."; Flags: runhidden waituntilterminated
+Filename: "{app}\NexoDock.exe"; Parameters: "{code:ParametrosIniciais}"; StatusMsg: "Aplicando suas escolhas..."; Flags: runhidden waituntilterminated; Check: not Portatil
 Filename: "{app}\NexoDock.exe"; Description: "Abrir o Nexo Dock"; Flags: nowait postinstall skipifsilent
-; Atualização silenciosa: reabre a dock se ela estava em uso.
-Filename: "{app}\NexoDock.exe"; Flags: nowait; Check: ReabrirDock
 
 [UninstallRun]
 ; Encerra a dock, devolve a barra de tarefas original e remove a inicialização automática.
@@ -70,11 +70,36 @@ Filename: "{app}\NexoDock.Recovery.exe"; Parameters: "--desinstalar"; RunOnceId:
 [Code]
 var
   PaginaTema, PaginaPosicao, PaginaBarra: TInputOptionWizardPage;
-  JaConfigurado, EstavaAberta: Boolean;
+  JaConfigurado, EstavaAberta, Concluida: Boolean;
+  Pasta, Copia, VersaoAnterior: String;
+
+const
+  ChaveDesinstalar = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E0D3C1B-4A52-4F0B-9B53-2C7D1E8A9F47}_is1';
+
+function Portatil: Boolean;
+begin
+  Result := ExpandConstant('{param:PORTATIL|0}') = '1';
+end;
+
+{ A 1.4.0 e anteriores não enviam /ATUALIZAR; são reconhecidas pela pasta em que baixam o instalador. }
+function PedidaPeloAplicativo: Boolean;
+begin
+  Result := (ExpandConstant('{param:ATUALIZAR|0}') = '1') or (Pos('NexoDockAtualizacao', ExpandConstant('{srcexe}')) > 0);
+end;
 
 function PastaDados: String;
 begin
   Result := ExpandConstant('{localappdata}\NexoDock');
+end;
+
+function SetEnvironmentVariable(Nome, Valor: String): Boolean;
+external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
+{ Um programa danificado deve apenas devolver um erro ao instalador, sem abrir janelas do .NET. }
+function InitializeSetup: Boolean;
+begin
+  SetEnvironmentVariable('DOTNET_DISABLE_GUI_ERRORS', '1');
+  Result := True;
 end;
 
 procedure InitializeWizard;
@@ -161,30 +186,115 @@ begin
   if not WizardSilent then Result := Result + ' --assistente=0';
 end;
 
-function ReabrirDock: Boolean;
+function CopiarPasta(Origem, Destino: String): Boolean;
+var
+  Item: TFindRec;
 begin
-  Result := WizardSilent and EstavaAberta;
+  Result := ForceDirectories(Destino);
+  if Result and FindFirst(Origem + '\*', Item) then
+    try
+      repeat
+        if (Item.Name = '.') or (Item.Name = '..') then continue;
+        if Item.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then begin
+          { Os dados da versão portátil não são tocados pela atualização. }
+          if CompareText(Item.Name, 'Dados') <> 0 then
+            Result := CopiarPasta(Origem + '\' + Item.Name, Destino + '\' + Item.Name);
+        end else
+          Result := CopyFile(Origem + '\' + Item.Name, Destino + '\' + Item.Name, False);
+      until not Result or not FindNext(Item);
+    finally
+      FindClose(Item);
+    end;
+end;
+
+function InstalacaoFunciona: Boolean;
+var
+  Codigo: Integer;
+begin
+  Result := Exec(Pasta + '\NexoDock.exe', '--verificar-instalacao', Pasta, SW_HIDE, ewWaitUntilTerminated, Codigo) and (Codigo = 0);
+  Log(Format('Verificação do programa instalado: código %d', [Codigo]));
+end;
+
+procedure VoltarVersaoAnterior;
+begin
+  if Copia = '' then exit;
+  Log('Restaurando a versão anterior de ' + Copia);
+  if not CopiarPasta(Copia, Pasta) then begin
+    { A cópia é mantida: ainda pode ser usada manualmente. }
+    Log('A versão anterior não pôde ser restaurada por completo.');
+    Copia := '';
+    exit;
+  end;
+  if (VersaoAnterior <> '') and not Portatil then
+    RegWriteStringValue(HKCU, ChaveDesinstalar, 'DisplayVersion', VersaoAnterior);
+  DelTree(Copia, True, True, True);
+  Copia := '';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep <> ssPostInstall then exit;
+  Concluida := InstalacaoFunciona;
+  if Concluida then exit;
+  VoltarVersaoAnterior;
+  if not WizardSilent then
+    MsgBox('A nova versão não pôde ser iniciada. A versão anterior, se havia uma, foi restaurada.', mbError, MB_OK);
+end;
+
+{ Último passo, com sucesso, falha ou cancelamento: a dock que estava em uso sempre volta. }
+procedure DeinitializeSetup;
+var
+  Codigo: Integer;
+  Aviso: String;
+begin
+  if Pasta = '' then exit; { nada chegou a ser alterado }
+  if not Concluida then VoltarVersaoAnterior;
+  if Copia <> '' then DelTree(Copia, True, True, True);
+  if not (EstavaAberta or PedidaPeloAplicativo) or not (WizardSilent or not Concluida) then exit;
+  if Concluida then Aviso := '--atualizado' else Aviso := '--atualizacao-falhou';
+  if FileExists(Pasta + '\NexoDock.exe') then
+    Exec(Pasta + '\NexoDock.exe', Aviso, Pasta, SW_SHOWNORMAL, ewNoWait, Codigo);
 end;
 
 { Fecha uma versão em execução pelo caminho normal, que restaura a barra de tarefas. }
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function FecharDock: String;
 var
   Codigo, Tentativas: Integer;
 begin
   Result := '';
-  if not CheckForMutexes('Local\NexoDock.Instancia') then exit;
-  EstavaAberta := True;
-  if FileExists(ExpandConstant('{app}\NexoDock.exe')) then
-    Exec(ExpandConstant('{app}\NexoDock.exe'), '--sair', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
-  Tentativas := 0;
-  while CheckForMutexes('Local\NexoDock.Instancia') and (Tentativas < 40) do begin
-    Sleep(250);
-    Tentativas := Tentativas + 1;
+  if CheckForMutexes('Local\NexoDock.Instancia') then begin
+    EstavaAberta := True;
+    if FileExists(ExpandConstant('{app}\NexoDock.exe')) then
+      Exec(ExpandConstant('{app}\NexoDock.exe'), '--sair', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+    Tentativas := 0;
+    while CheckForMutexes('Local\NexoDock.Instancia') and (Tentativas < 40) do begin
+      Sleep(250);
+      Tentativas := Tentativas + 1;
+    end;
+    if CheckForMutexes('Local\NexoDock.Instancia') then begin
+      Result := 'O Nexo Dock está aberto e não pôde ser encerrado. Feche-o em Configurações > Sobre > Sair e tente novamente.';
+      exit;
+    end;
   end;
-  if CheckForMutexes('Local\NexoDock.Instancia') then
-    Result := 'O Nexo Dock está aberto e não pôde ser encerrado. Feche-o em Configurações > Sobre > Sair e tente novamente.'
-  else
-    Sleep(1000); { o processo de recuperação termina logo depois da dock }
+  if EstavaAberta or PedidaPeloAplicativo then
+    Sleep(1500); { o processo de recuperação termina logo depois da dock }
+end;
+
+{ Fecha a dock e guarda a versão instalada antes de qualquer arquivo ser trocado. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := FecharDock;
+  if Result <> '' then exit;
+  Pasta := ExpandConstant('{app}');
+  if not FileExists(Pasta + '\NexoDock.exe') then exit;
+  RegQueryStringValue(HKCU, ChaveDesinstalar, 'DisplayVersion', VersaoAnterior);
+  if Portatil then Copia := Pasta + '\Dados\versao-anterior' else Copia := PastaDados + '\versao-anterior';
+  DelTree(Copia, True, True, True);
+  if not CopiarPasta(Pasta, Copia) then begin
+    DelTree(Copia, True, True, True);
+    Copia := '';
+    Result := 'Não há espaço em disco para guardar a versão atual. Libere espaço e tente novamente.';
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
