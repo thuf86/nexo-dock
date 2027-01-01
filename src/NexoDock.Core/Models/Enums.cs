@@ -10,7 +10,7 @@ public enum VisibilityMode { AlwaysVisible, AutoHide, SmartHide, FullscreenHide 
 public enum MonitorMode { Primary, All, Independent }
 public enum AnimationLevel { Off, Soft, Default, Dynamic }
 public enum LaunchEffect { None, Bounce, Pulse, Zoom }
-public enum IndicatorStyle { Dots, Line, Pill, Glow, None }
+public enum IndicatorStyle { Dots, Line, Pill, Glow, None, Highlight }
 public enum LauncherMode { Compact, Expanded }
 public enum GroupOpenMode { Grid, List }
 

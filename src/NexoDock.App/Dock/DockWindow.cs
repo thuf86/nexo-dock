@@ -96,12 +96,16 @@ public sealed class DockWindow : Window
     }
 
     // ---- Posição ----
+    /// <summary>A espessura depende do tema: só os indicadores abaixo do ícone ocupam espaço.</summary>
+    public void OnTheme() { if (Surface.Thickness != _thickness) Relayout(); else Surface.InvalidateBack(); }
+    private double _thickness;
+
     public void Relayout()
     {
         if (_hwnd == 0) return;
         var l = Definition.Layout; double sc = Monitor.Scale, mw = Monitor.Bounds.Width / sc, mh = Monitor.Bounds.Height / sc; bool horiz = l.Side is DockSide.Bottom or DockSide.Top;
         double len = horiz ? mw : mh, avail = len - l.EndMargin * 2;
-        Surface.Configure(l, avail, Math.Min(mw, mh));
+        Surface.Configure(l, avail, Math.Min(mw, mh)); _thickness = Surface.Thickness;
         double inset = DockManager.TaskbarInset(Monitor, l.Side) / sc, edge = l.EdgeMargin + inset, shadow = 34;
         double back = Math.Clamp(Surface.Strip + Surface.PadAlong * 2, 0, avail), min = Math.Max(back, Math.Min(l.MinLength, avail)); if (Fill) min = avail;
         double start = Fill ? l.EndMargin : DockLayoutEngine.StripStart(l.Alignment, len, min, l.EndMargin);

@@ -24,7 +24,7 @@ public sealed class DockManager : IDisposable
         Nx.Tracker.ForegroundChanged += () => { foreach (var d in _docks) { d.RefreshItems(); d.CheckObstruction(); } if (Environment.TickCount64 - _binAt > 3000 && _docks.Any(d => d.Definition.Items.Any(i => i.Kind == DockItemKind.RecycleBin))) { _binAt = Environment.TickCount64; PollRecycle(); } };
         _poll.Tick += (_, _) => { foreach (var d in _docks) d.PollObstruction(); };
         Nx.Tracker.Moved += () => { foreach (var d in _docks) d.CheckObstruction(); };
-        Nx.Theme.Changed += () => { foreach (var d in _docks) d.Surface.InvalidateBack(); };
+        Nx.Theme.Changed += () => { foreach (var d in _docks) d.OnTheme(); };
         Flyout.OpenChanged += () => { foreach (var d in _docks) d.EvaluateVisibility(); };
         Widgets.WidgetData.Updated += () => { foreach (var d in _docks) d.Surface.RefreshWidgets(); };
     }

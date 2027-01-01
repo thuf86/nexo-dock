@@ -26,7 +26,7 @@ O instalador ainda não tem assinatura digital de um certificado comercial. O Sm
 | Arrastar um arquivo até a Lixeira | Move para a Lixeira do Windows |
 | Roda do mouse | No volume, ajusta o som; em um aplicativo, alterna entre as janelas |
 
-Um ponto abaixo do ícone indica que o aplicativo está aberto.
+Uma moldura colorida em volta do ícone indica que o aplicativo está aberto; ela fica mais forte no aplicativo em uso. Para trocar por linha, pontos, pílula, brilho ou nenhum, use **Configurações → Aparência → Aplicativos abertos**.
 
 ## Atalhos de teclado
 
@@ -71,7 +71,7 @@ Para desfazer, desligue a opção, saia do Nexo Dock ou use o atalho de emergên
 ## Personalizar
 
 - **Geral:** entre outras, a opção **Ocultar automaticamente**: a dock some quando um programa é maximizado ou ocupa a tela cheia, aparece ao encostar o mouse na borda e volta quando ele é fechado, minimizado ou restaurado.
-- **Aparência:** contorno da dock (fundo e borda, fundo sem borda ou **só os ícones**), seis temas de fábrica, cores, opacidade, desfoque, cantos, bordas, sombras e indicadores. Ao editar um tema de fábrica, a mudança vai para um tema "Personalizado". Temas podem ser duplicados, importados e exportados.
+- **Aparência:** contorno da dock (fundo e borda, fundo sem borda ou **só os ícones**), seis temas de fábrica, cores, opacidade, desfoque, cantos, bordas, sombras e a forma de mostrar os aplicativos abertos. Ao editar um tema de fábrica, a mudança vai para um tema "Personalizado". Temas podem ser duplicados, importados e exportados.
 - **Aplicativos:** itens fixados, ordem e separadores. Adicione um separador, remova um ou todos, ligue o **separador automático entre os ícones** e escolha se os aplicativos abertos ficam separados.
 - **Tamanho e posição:** tamanho dos ícones, espessura e comprimento da dock, lado, alinhamento, margens, espaçamento, ampliação e modo compacto, padrão ou expandido.
 - **Visibilidade:** ocultar em tela cheia (padrão), sempre visível, ocultar se uma janela cobrir a dock ou ocultar sempre. Encoste o ponteiro na borda para revelá-la.

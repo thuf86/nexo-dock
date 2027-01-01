@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using NexoDock.Core.Services;
 
 namespace NexoDock.Platform;
 
@@ -28,7 +29,7 @@ public static unsafe class IconExtractor
             {
                 // ICONONLY | BIGGERSIZEOK: devolve o maior disponível, sem miniaturas de documentos.
                 if (f.GetImage(new POINT { X = size, Y = size }, 0x4 | 0x1, out var hbm) == 0 && hbm != 0)
-                    try { if (FromBitmap(hbm) is { } px && HasContent(px)) return px; } finally { Native.DeleteObject(hbm); }
+                    try { if (FromBitmap(hbm) is { } px && HasContent(px)) { IconOptics.Premultiply(px.Bgra); return px; } } finally { Native.DeleteObject(hbm); }
             }
         }
         catch (Exception e) when (e is COMException or InvalidCastException or EntryPointNotFoundException) { }
@@ -68,19 +69,10 @@ public static unsafe class IconExtractor
             if (!HasContent(c) && FromBitmap(ii.Mask) is { } m && m.Bgra.Length == c.Bgra.Length)
                 for (int i = 0; i < c.Bgra.Length; i += 4)
                     if (m.Bgra[i] == 0) c.Bgra[i + 3] = 255; else c.Bgra[i] = c.Bgra[i + 1] = c.Bgra[i + 2] = 0;
-            else Premultiply(c.Bgra);
+            else IconOptics.Premultiply(c.Bgra);
             return c;
         }
         finally { if (ii.Color != 0) Native.DeleteObject(ii.Color); if (ii.Mask != 0) Native.DeleteObject(ii.Mask); }
-    }
-
-    private static void Premultiply(byte[] b)
-    {
-        // Só converte se houver algum canal maior que o alfa (ou seja, se ainda não estiver pré-multiplicado).
-        bool straight = false;
-        for (int i = 0; i < b.Length && !straight; i += 4) straight = b[i] > b[i + 3] || b[i + 1] > b[i + 3] || b[i + 2] > b[i + 3];
-        if (!straight) return;
-        for (int i = 0; i < b.Length; i += 4) { int a = b[i + 3]; b[i] = (byte)(b[i] * a / 255); b[i + 1] = (byte)(b[i + 1] * a / 255); b[i + 2] = (byte)(b[i + 2] * a / 255); }
     }
 
     private static IconPixels? FromBitmap(nint hbm)

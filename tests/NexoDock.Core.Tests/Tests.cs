@@ -6,6 +6,73 @@ using NexoDock.Core.Services;
 
 namespace NexoDock.Core.Tests;
 
+public class IconOpticsTests
+{
+    private static byte[] Block(int n, int x, int y, int w, int h, byte alpha = 255)
+    {
+        var p = new byte[n * n * 4];
+        for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) for (int c = 0; c < 4; c++) p[(j * n + i) * 4 + c] = alpha;
+        return p;
+    }
+
+    [Fact]
+    public void Borda_suavizada_sem_pre_multiplicacao_e_corrigida_uma_unica_vez()
+    {
+        byte[] p = [255, 200, 100, 51, 10, 20, 30, 255];
+        IconOptics.Premultiply(p);
+        Assert.Equal(new byte[] { 51, 40, 20, 51, 10, 20, 30, 255 }, p);
+        IconOptics.Premultiply(p);
+        Assert.Equal(new byte[] { 51, 40, 20, 51, 10, 20, 30, 255 }, p);
+        byte[] arredondado = [52, 40, 20, 51]; IconOptics.Premultiply(arredondado);
+        Assert.Equal(new byte[] { 52, 40, 20, 51 }, arredondado);
+    }
+
+    [Fact]
+    public void Icone_pequeno_em_quadro_vazio_passa_a_ocupar_o_quadro()
+    {
+        var (n, p) = IconOptics.Balance(256, 256, Block(256, 0, 0, 48, 48));
+        Assert.InRange(n, 49, 54);
+        Assert.Equal(0, p[3]); Assert.Equal(255, p[(n / 2 * n + n / 2) * 4 + 3]);
+    }
+
+    [Fact]
+    public void Quadrado_cheio_fica_menor_que_forma_alongada_e_imagem_vazia_nao_falha()
+    {
+        int quadrado = IconOptics.Balance(100, 100, Block(100, 0, 0, 100, 100)).Size, largo = IconOptics.Balance(100, 100, Block(100, 0, 20, 100, 60)).Size;
+        Assert.InRange(quadrado, 110, 112); Assert.Equal(100, largo);
+        Assert.Equal(100, IconOptics.Balance(100, 100, new byte[40000]).Size);
+    }
+
+    [Fact]
+    public void Reducao_usa_a_media_e_respeita_a_resolucao_pedida()
+    {
+        var (w, h, p) = IconOptics.Reduce(256, 256, Block(256, 0, 0, 1, 2), 128);
+        Assert.Equal((128, 128), (w, h)); Assert.Equal(128, p[3]);
+        Assert.Equal(48, IconOptics.Reduce(48, 48, Block(48, 0, 0, 48, 48), 128).W);
+        Assert.Equal(128, IconOptics.SourceSize(72)); Assert.Equal(256, IconOptics.SourceSize(144));
+    }
+}
+
+public class IndicatorTests
+{
+    [Fact]
+    public void Temas_de_fabrica_destacam_o_icone_aberto() => Assert.All(ThemeCatalog.BuiltIn, t => Assert.Equal(IndicatorStyle.Highlight, t.Indicator));
+
+    [Theory]
+    [InlineData(3, IndicatorStyle.Dots, IndicatorStyle.Highlight)]
+    [InlineData(3, IndicatorStyle.Pill, IndicatorStyle.Highlight)]
+    [InlineData(3, IndicatorStyle.Line, IndicatorStyle.Line)]
+    [InlineData(3, IndicatorStyle.None, IndicatorStyle.None)]
+    [InlineData(4, IndicatorStyle.Dots, IndicatorStyle.Dots)]
+    public void Pontos_de_temas_antigos_viram_destaque_e_a_escolha_nova_e_mantida(int schema, IndicatorStyle antes, IndicatorStyle depois)
+    {
+        var s = DefaultSettings.Create(); var t = ThemeCatalog.Clone(ThemeCatalog.BuiltIn[0], "meu", "Meu"); t.Indicator = antes; t.Accent = "#123456";
+        s.CustomThemes.Add(t); s.ActiveProfile.ThemeId = "meu"; s.Schema = schema;
+        var r = SettingsStore.Deserialize(SettingsStore.Serialize(s));
+        Assert.Equal(depois, r.CustomThemes[0].Indicator); Assert.Equal("#123456", r.CustomThemes[0].Accent); Assert.Equal("meu", r.ActiveProfile.ThemeId);
+    }
+}
+
 public sealed class TempDir : IDisposable
 {
     public string Path { get; } = Directory.CreateTempSubdirectory("nexo").FullName;

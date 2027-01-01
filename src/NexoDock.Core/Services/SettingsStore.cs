@@ -152,6 +152,8 @@ public static class SettingsNormalizer
         }
         if (s.Profiles.All(p => p.Id != s.ActiveProfileId)) s.ActiveProfileId = s.Profiles[0].Id;
         Remove(s.CustomThemes, t => t is null || string.IsNullOrWhiteSpace(t.Id));
+        // Formato 4: o aplicativo aberto é destacado no próprio ícone, em vez de por um ponto embaixo dele.
+        if (s.Schema < 4) foreach (var t in s.CustomThemes.Where(t => t.Indicator is IndicatorStyle.Dots or IndicatorStyle.Pill)) t.Indicator = IndicatorStyle.Highlight;
         s.Schema = AppSettings.CurrentSchema;
         return s;
     }

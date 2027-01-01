@@ -14,13 +14,13 @@ public static class ThemeCatalog
         new() { Id = "nexo-light", BuiltIn = true, Name = "Nexo Light", Description = "Claro e minimalista", IsDark = false, Background = "#FBFCFD", BackgroundOpacity = .95,
             Text = "#1A1D23", Surface = "#F3F5F8", Card = "#FFFFFF", Accent = "#0F766E", AccentSecondary = "#4F5FE0", BorderColor = "#10151F", BorderOpacity = .10, ShadowOpacity = .20 },
         new() { Id = "nexo-glass", BuiltIn = true, Name = "Nexo Glass", Description = "Vidro translúcido com desfoque", Background = "#28303C", BackgroundOpacity = .42, Blur = 80,
-            Surface = "#181C23", Card = "#222831", Accent = "#8BE0F5", AccentSecondary = "#B9A5FF", BorderOpacity = .26, CornerRadius = 22, ShadowOpacity = .28, Indicator = IndicatorStyle.Dots },
+            Surface = "#181C23", Card = "#222831", Accent = "#8BE0F5", AccentSecondary = "#B9A5FF", BorderOpacity = .26, CornerRadius = 22, ShadowOpacity = .28 },
         new() { Id = "nexo-minimal", BuiltIn = true, Name = "Nexo Minimal", Description = "Interface discreta, sem moldura", Background = "#101114", BackgroundOpacity = .55,
-            Surface = "#121316", Card = "#1B1C20", Accent = "#E6E8EC", AccentSecondary = "#9BA3B0", BorderThickness = 0, CornerRadius = 12, ShadowOpacity = 0, Indicator = IndicatorStyle.Dots },
+            Surface = "#121316", Card = "#1B1C20", Accent = "#E6E8EC", AccentSecondary = "#9BA3B0", BorderThickness = 0, CornerRadius = 12, ShadowOpacity = 0 },
         new() { Id = "nexo-neon", BuiltIn = true, Name = "Nexo Neon", Description = "Iluminação e destaques coloridos", Background = "#0D0B1A", BackgroundOpacity = .92,
-            Surface = "#0E0C1B", Card = "#17142A", Accent = "#FF4FD8", AccentSecondary = "#28E0FF", BorderColor = "#FF4FD8", BorderOpacity = .75, BorderThickness = 1.5, CornerRadius = 20, ShadowOpacity = .3, Glow = .8, Indicator = IndicatorStyle.Glow },
+            Surface = "#0E0C1B", Card = "#17142A", Accent = "#FF4FD8", AccentSecondary = "#28E0FF", BorderColor = "#FF4FD8", BorderOpacity = .75, BorderThickness = 1.5, CornerRadius = 20, ShadowOpacity = .3, Glow = .8 },
         new() { Id = "nexo-classic", BuiltIn = true, Name = "Nexo Classic", Description = "Sólido e convencional", Background = "#2B3440", BackgroundOpacity = 1,
-            Surface = "#222932", Card = "#2C3540", Accent = "#6CB2FF", AccentSecondary = "#6CB2FF", BorderOpacity = .14, CornerRadius = 6, ShadowOpacity = .3, ShadowSize = 8, Indicator = IndicatorStyle.Line },
+            Surface = "#222932", Card = "#2C3540", Accent = "#6CB2FF", AccentSecondary = "#6CB2FF", BorderOpacity = .14, CornerRadius = 6, ShadowOpacity = .3, ShadowSize = 8 },
     ];
 
     public static ThemeDefinition? Find(string? id, IEnumerable<ThemeDefinition> custom) =>

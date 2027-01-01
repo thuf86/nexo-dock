@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.6.0
+- Aplicativos abertos agora têm destaque no próprio ícone, mais forte no que está em uso. Os pontos embaixo saíram.
+- Ícones mais nítidos, sem pontos brancos nas bordas e com tamanho aparente equilibrado.
+- Quem preferir os indicadores antigos pode escolhê-los em Configurações → Aparência → Aplicativos abertos.
+
 ## 1.5.0
 - Atualização com um clique: em Configurações → Sobre, use Verificar atualizações. O download, a instalação e a reabertura são automáticos.
 - Se uma atualização falhar, a versão anterior volta sozinha.

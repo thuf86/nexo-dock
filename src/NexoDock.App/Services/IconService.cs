@@ -16,7 +16,9 @@ namespace NexoDock.App.Services;
 /// <summary>Carrega ícones fora da thread de interface, com cache em memória e em disco.</summary>
 public sealed class IconService
 {
+    /// <summary>Resolução das listas; a dock pede mais quando a tela ou a ampliação exigem.</summary>
     public const int Size = 128;
+    private const int Extracted = 256; private const string CacheVersion = "2-";
     private readonly ConcurrentDictionary<string, ImageSource?> _mem = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<Action<ImageSource?>>> _waiting = new(StringComparer.OrdinalIgnoreCase);
     private readonly BlockingCollection<(string key, Func<ImageSource?> load)> _queue = [];
@@ -24,6 +26,7 @@ public sealed class IconService
     public IconService()
     {
         Directory.CreateDirectory(AppPaths.IconCacheDir);
+        foreach (var f in Directory.EnumerateFiles(AppPaths.IconCacheDir, "*.png").Where(f => !Path.GetFileName(f).StartsWith(CacheVersion, StringComparison.Ordinal)).ToList()) try { File.Delete(f); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         // As extensões de ícone do shell exigem uma thread STA.
         var t = new Thread(() => { foreach (var (key, load) in _queue.GetConsumingEnumerable()) Run(key, load); }) { IsBackground = true, Name = "Icones", Priority = ThreadPriority.BelowNormal };
         t.SetApartmentState(ApartmentState.STA);
@@ -31,9 +34,9 @@ public sealed class IconService
     }
 
     /// <summary>Chama <paramref name="done"/> na thread de interface; imediatamente se estiver em cache.</summary>
-    public void Load(string source, Action<ImageSource?> done) => Request(source, () => FromDiskOrShell(source), done);
+    public void Load(string source, Action<ImageSource?> done, int size = Size) => Request($"{size}|{source}", () => FromDiskOrShell(source, size), done);
 
-    public void LoadWindow(nint hwnd, string key, Action<ImageSource?> done) => Request("hwnd:" + key, () => ToImage(IconExtractor.FromWindow(hwnd)), done);
+    public void LoadWindow(nint hwnd, string key, Action<ImageSource?> done) => Request("hwnd:" + key, () => ToImage(IconExtractor.FromWindow(hwnd), Extracted), done);
 
     private void Request(string key, Func<ImageSource?> load, Action<ImageSource?> done)
     {
@@ -61,22 +64,22 @@ public sealed class IconService
 
     public static string FirstToken(string s) => s.StartsWith('"') && s.IndexOf('"', 1) is > 0 and var e ? s[1..e] : File.Exists(s) ? s : s.Split(' ')[0];
 
-    private static ImageSource? FromDiskOrShell(string src)
+    private static ImageSource? FromDiskOrShell(string src, int size)
     {
         if (src.Length == 0) return null;
         var ext = Path.GetExtension(src).ToLowerInvariant();
-        if (ext is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif" && File.Exists(src)) return LoadImage(src);
+        if (ext is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif" && File.Exists(src)) return Prepare(LoadImage(src, Extracted), size);
 
         string stamp = "";
         try { if (File.Exists(src)) { var f = new FileInfo(src); stamp = $"|{f.Length}|{f.LastWriteTimeUtc.Ticks}"; } } catch (IOException) { }
-        var file = Path.Combine(AppPaths.IconCacheDir, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(src.ToLowerInvariant() + stamp)))[..32] + ".png");
+        var file = Path.Combine(AppPaths.IconCacheDir, CacheVersion + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(src.ToLowerInvariant() + stamp + "|" + size)))[..32] + ".png");
         if (File.Exists(file))
         {
             try { return LoadImage(file); } catch (Exception e) when (e is NotSupportedException or FileFormatException or IOException) { File.Delete(file); }
         }
         int comma = src.LastIndexOf(',');
-        IconPixels? px = comma > 0 && int.TryParse(src[(comma + 1)..], out var idx) && File.Exists(src[..comma]) ? IconExtractor.FromResource(src[..comma], idx, Size) : IconExtractor.FromPath(src, Size);
-        var img = ToImage(px);
+        IconPixels? px = comma > 0 && int.TryParse(src[(comma + 1)..], out var idx) && File.Exists(src[..comma]) ? IconExtractor.FromResource(src[..comma], idx, Extracted) : IconExtractor.FromPath(src, Extracted);
+        var img = ToImage(px, size);
         if (img is BitmapSource b)
             try
             {
@@ -87,18 +90,25 @@ public sealed class IconService
         return img;
     }
 
-    private static BitmapImage LoadImage(string f)
+    private static BitmapImage LoadImage(string f, int width = 0)
     {
         var b = new BitmapImage();
-        b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.CreateOptions = BitmapCreateOptions.IgnoreImageCache; b.DecodePixelWidth = Size; b.UriSource = new Uri(f); b.EndInit(); b.Freeze();
+        b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.CreateOptions = BitmapCreateOptions.IgnoreImageCache; b.DecodePixelWidth = width; b.UriSource = new Uri(f); b.EndInit(); b.Freeze();
         return b;
     }
 
-    private static BitmapSource? ToImage(IconPixels? p)
+    private static BitmapSource? ToImage(IconPixels? p, int size)
     {
         if (p is null) return null;
-        var b = BitmapSource.Create(p.Width, p.Height, 96, 96, PixelFormats.Pbgra32, null, p.Bgra, p.Width * 4); b.Freeze();
+        var (w, h, px) = IconOptics.Reduce(p.Width, p.Height, p.Bgra, size); var (n, o) = IconOptics.Balance(w, h, px);
+        var b = BitmapSource.Create(n, n, 96, 96, PixelFormats.Pbgra32, null, o, n * 4); b.Freeze();
         return b;
+    }
+
+    private static BitmapSource? Prepare(BitmapSource s, int size)
+    {
+        var c = new FormatConvertedBitmap(s, PixelFormats.Pbgra32, null, 0); var px = new byte[c.PixelWidth * c.PixelHeight * 4]; c.CopyPixels(px, c.PixelWidth * 4, 0);
+        return ToImage(new(c.PixelWidth, c.PixelHeight, px), size);
     }
 
     public void ClearCache()
@@ -130,12 +140,12 @@ public sealed class IconService
     public static ImageSource Logo => _logo ??= new BitmapImage(new Uri("pack://application:,,,/Assets/logo.png")).With(b => b.Freeze());
 
     /// <summary>Imagem para listas (configurações, grupos, launcher), com substituto desenhado.</summary>
-    public void LoadFor(DockItem i, Action<ImageSource> done)
+    public void LoadFor(DockItem i, Action<ImageSource> done, int size = Size)
     {
         if (i.Kind == DockItemKind.Launcher && i.IconPath.Length == 0) { done(Logo); return; }
         bool drawn = i.IconPath.Length == 0 && (i.Glyph.Length > 0 || i.Kind is DockItemKind.Url or DockItemKind.Network or DockItemKind.Group or DockItemKind.Recents or DockItemKind.RecycleBin or DockItemKind.Search or DockItemKind.Widget or DockItemKind.Separator);
         if (drawn) { done(Tile(i)); return; }
-        Load(SourceOf(i), s => done(s ?? Tile(i)));
+        Load(SourceOf(i), s => done(s ?? Tile(i)), size);
     }
 
     public static ImageSource Tile(DockItem i) => Tile(i.Kind == DockItemKind.Widget ? Widgets.WidgetCatalog.Info(i.Widget).Glyph : i.Kind == DockItemKind.Separator ? "separator" : GlyphOf(i), TileColor(i));

@@ -40,7 +40,11 @@ public sealed class ItemVisual : ContainerVisual
 
 public sealed class DockSurface : FrameworkElement
 {
-    private const double IndicatorArea = 7, LabelRoom = 36;
+    private const double LabelRoom = 36;
+    private static bool Highlights => Nx.Theme.Current.Indicator == IndicatorStyle.Highlight;
+    private static double IndicatorArea => Nx.Theme.Current.Indicator is IndicatorStyle.Highlight or IndicatorStyle.None ? 0 : 7;
+    /// <summary>Quanto o destaque passa do ícone, sem encostar no vizinho nem na borda da dock.</summary>
+    private double Halo => Math.Max(2, Math.Min(Icon * .1, Math.Min(Spacing / 2 - .5, Pad - 2)));
     private readonly DockWindow _w;
     private readonly ContainerVisual _root = new(); private readonly DrawingVisual _back = new(); private readonly ContainerVisual _items = new(); private readonly DrawingVisual _focus = new(); private Rect _focusRect = Rect.Empty;
     private readonly TranslateTransform _slideMove = new();
@@ -109,6 +113,7 @@ public sealed class DockSurface : FrameworkElement
         Mag = Nx.Motion == AnimationLevel.Off || Density == DockDensity.Expanded && !Horizontal ? 1 : 1 + (l.Magnification - 1) * (Nx.Motion == AnimationLevel.Soft ? .6 : 1);
         Radius = (Icon + Spacing) * l.MagnificationRange;
         if (old != Icon || redraw) foreach (var v in _list) v.Dirty = v.IndicatorDirty = true;
+        foreach (var v in _list) LoadIcon(v); // outra tela ou ampliação pode pedir mais resolução
         MeasureStrip();
     }
 
@@ -149,7 +154,8 @@ public sealed class DockSurface : FrameworkElement
     }
     private Dictionary<ItemVisual, double>? _pendingFrom;
 
-    private static string KeyOf(ItemVisual v) => $"{v.Item.Kind}|{v.Item.IconPath}|{v.Item.Target}|{v.Item.AppUserModelId}|{v.Item.Glyph}|{v.Item.Color}|{(v.Item.Kind == DockItemKind.Group ? string.Join(',', v.Item.Children.Take(4).Select(c => c.Id + c.IconPath + c.Glyph)) : "")}|{v.Item.Name}|{(v.Item.Kind == DockItemKind.RecycleBin ? RecycleState.Full : false)}";
+    private int IconPixels => IconOptics.SourceSize(Icon * Mag * _w.ScaleFactor);
+    private string KeyOf(ItemVisual v) => $"{IconPixels}|{v.Item.Kind}|{v.Item.IconPath}|{v.Item.Target}|{v.Item.AppUserModelId}|{v.Item.Glyph}|{v.Item.Color}|{(v.Item.Kind == DockItemKind.Group ? string.Join(',', v.Item.Children.Take(4).Select(c => c.Id + c.IconPath + c.Glyph)) : "")}|{v.Item.Name}|{(v.Item.Kind == DockItemKind.RecycleBin ? RecycleState.Full : false)}";
     private void LoadIcon(ItemVisual v)
     {
         var k = KeyOf(v); if (v.IconKey == k) return;
@@ -157,8 +163,8 @@ public sealed class DockSurface : FrameworkElement
         if (v.Item.Kind is DockItemKind.Separator or DockItemKind.Widget) return;
         void Done(ImageSource s) { if (v.IconKey == k) { v.Image = s; v.Dirty = true; Wake(); } }
         if (v.Item.Kind == DockItemKind.RecycleBin && v.Item.IconPath.Length == 0) { Done(IconService.Tile(RecycleState.Full ? "trash" : "trashempty", RecycleState.Full && v.Item.Color.Length == 0 ? Color.FromRgb(0x6B, 0x7C, 0x96) : IconService.TileColor(v.Item))); return; }
-        if (!v.Pinned && v.Windows.Count > 0) { var w = v.Windows[0]; Nx.Icons.LoadFor(v.Item, s => { if (s is DrawingImage) Nx.Icons.LoadWindow(w.Handle, w.AppKey + w.ProcessId, x => Done(x ?? s)); else Done(s); }); return; }
-        Nx.Icons.LoadFor(v.Item, Done);
+        if (!v.Pinned && v.Windows.Count > 0) { var w = v.Windows[0]; Nx.Icons.LoadFor(v.Item, s => { if (s is DrawingImage) Nx.Icons.LoadWindow(w.Handle, w.AppKey + w.ProcessId, x => Done(x ?? s)); else Done(s); }, IconPixels); return; }
+        Nx.Icons.LoadFor(v.Item, Done, IconPixels);
     }
 
     public void RefreshRecycle() { foreach (var v in _list.Where(v => v.Item.Kind == DockItemKind.RecycleBin)) LoadIcon(v); Wake(); }
@@ -235,11 +241,11 @@ public sealed class DockSurface : FrameworkElement
         if (_keyIndex >= 0 && _keyIndex < _list.Count)
         {
             var v = _list[_keyIndex]; double along = v.Magnifies ? Icon * _r.Scale[_keyIndex] : v.Length, across = Icon * _r.Scale[_keyIndex], c = Origin + _r.Center[_keyIndex];
-            q = Map(c - along / 2, c + along / 2, Base, Base + across); q.Inflate(3, 3);
+            q = Map(c - along / 2, c + along / 2, Base, Base + across); double g = Highlights ? Halo + 2 : 3; q.Inflate(g, g);
         }
         if (q == _focusRect) return;
         _focusRect = q; using var dc = _focus.RenderOpen(); if (q.IsEmpty) return;
-        double k = Math.Min(q.Width, q.Height) * .24; dc.DrawRoundedRectangle(null, new Pen(Nx.Theme.Current.Accent.ToBrush(), 2), q, k, k);
+        double k = Math.Min(q.Width, q.Height) * .24; dc.DrawRoundedRectangle(null, new Pen((Highlights ? Nx.Theme.Current.Text : Nx.Theme.Current.Accent).ToBrush(), 2), q, k, k);
     }
 
     public Rect BackRect => Map(_lastStart, _lastEnd, 0, Thickness);
@@ -282,7 +288,7 @@ public sealed class DockSurface : FrameworkElement
         bool anim = Nx.Settings.Animation.AnimateIndicators;
         double pill = v.Running ? v.Active ? 1 : 0.35 : 0, act = v.Running ? 1 : 0; double p0 = v.Pill, a0 = v.Activity;
         v.Pill = anim ? Approach(v.Pill, pill, dt, 13 * sp, .01, ref more) : pill; v.Activity = anim ? Approach(v.Activity, act, dt, 13 * sp, .01, ref more) : act;
-        if (v.IndicatorDirty || p0 != v.Pill || a0 != v.Activity) { v.IndicatorDirty = false; DrawIndicator(v); }
+        if (v.IndicatorDirty || p0 != v.Pill || a0 != v.Activity) { v.IndicatorDirty = false; v.Indicator.Transform = Highlights ? v.Icon.Transform : v.IndicatorMove; DrawIndicator(v); }
         var ip = Map(Origin + _r.Center[i] + v.Shift, Origin + _r.Center[i] + v.Shift, IndicatorArea / 2 + 1.5, IndicatorArea / 2 + 1.5);
         v.IndicatorMove.X = ip.X; v.IndicatorMove.Y = ip.Y;
         if (Density == DockDensity.Expanded) { var lp = Map(center, center, IndicatorArea + 10, IndicatorArea + 10); v.LabelMove.X = Horizontal ? lp.X : px; v.LabelMove.Y = Horizontal ? lp.Y : py + Icon / 2 + 3; }
@@ -337,6 +343,7 @@ public sealed class DockSurface : FrameworkElement
         using var dc = v.Indicator.RenderOpen(); var p = Nx.Theme.Current;
         if (v.Activity < .02 || p.Indicator == IndicatorStyle.None) return;
         var b = Rgba.Lerp(p.Text.WithOpacity(.62), p.Accent, Math.Clamp((v.Pill - .35) / .65, 0, 1)); var br = b.WithOpacity(b.A / 255.0 * v.Activity).ToBrush();
+        if (p.Indicator == IndicatorStyle.Highlight) { DrawHighlight(dc, v, p); return; }
         void Bar(double len, double t) { var r = Horizontal ? new Rect(-len / 2, -t / 2, len, t) : new Rect(-t / 2, -len / 2, t, len); dc.DrawRoundedRectangle(br, null, r, t / 2, t / 2); }
         switch (p.Indicator)
         {
@@ -350,6 +357,17 @@ public sealed class DockSurface : FrameworkElement
                 for (int i = 0; i < n; i++) { double o = (i - (n - 1) / 2.0) * step; dc.DrawEllipse(br, null, Horizontal ? new Point(o, 0) : new Point(0, o), d / 2 * v.Activity, d / 2 * v.Activity); }
                 break;
         }
+    }
+
+    /// <summary>Moldura na cor de destaque em volta do ícone aberto, mais forte no que está em uso. Acompanha o ícone ao ampliar e saltar.</summary>
+    private void DrawHighlight(DrawingContext dc, ItemVisual v, Palette p)
+    {
+        double use = Math.Clamp((v.Pill - .35) / .65, 0, 1), e = Halo * (.5 + .5 * v.Activity), side = Icon + e * 2, k = side * .25, line = 1.25 + .75 * use;
+        Rgba Tone(double a) => p.Accent.WithOpacity(a * v.Activity);
+        var r = new Rect(-side / 2, -side / 2, side, side);
+        if (use > .02) { var q = r; q.Inflate(1.5, 1.5); dc.DrawRoundedRectangle(null, new Pen(Tone(.22 * use).ToBrush(), 3), q, k + 1.5, k + 1.5); }
+        r.Inflate(-line / 2, -line / 2);
+        dc.DrawRoundedRectangle(new LinearGradientBrush(Tone(.30 + .25 * use).ToColor(), Tone(.14 + .20 * use).ToColor(), 90), new Pen(Tone(.55 + .45 * use).ToBrush(), line), r, k - line / 2, k - line / 2);
     }
 
     private void DrawBack(double min, double max)

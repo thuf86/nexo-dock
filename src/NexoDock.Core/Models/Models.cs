@@ -121,7 +121,7 @@ public sealed class ThemeDefinition : ObservableObject
     public double ShadowOpacity { get; set => Set(ref field, Limit.To(value, 0, 1)); } = 0.35;
     public double ShadowSize { get; set => Set(ref field, Limit.To(value, 0, 30)); } = 14;
     public double Glow { get; set => Set(ref field, Limit.To(value, 0, 1)); }
-    public IndicatorStyle Indicator { get; set => Set(ref field, value); } = IndicatorStyle.Pill;
+    public IndicatorStyle Indicator { get; set => Set(ref field, value); } = IndicatorStyle.Highlight;
 }
 
 public sealed class GeneralSettings : ObservableObject
@@ -179,7 +179,7 @@ public sealed class HotkeySettings : ObservableObject
 
 public sealed class AppSettings : ObservableObject
 {
-    public const int CurrentSchema = 3;
+    public const int CurrentSchema = 4;
     public int Schema { get; set => Set(ref field, value); } = CurrentSchema;
     public bool FirstRunDone { get; set => Set(ref field, value); }
     public string ActiveProfileId { get; set => Set(ref field, value); } = "";

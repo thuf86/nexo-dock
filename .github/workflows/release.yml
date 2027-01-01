@@ -99,6 +99,17 @@ jobs:
       - name: Conferir o botão na interface do aplicativo instalado
         run: ./scripts/testar-botao.ps1 -Instalador (Resolve-Path dist/Nexo-Dock-Setup.exe)
 
+      - name: Conferir na tela o destaque dos aplicativos abertos
+        run: ./scripts/testar-destaque.ps1 -Instalador (Resolve-Path dist/Nexo-Dock-Setup.exe) -Saida "$env:RUNNER_TEMP/fotos"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fotos
+          path: ${{ runner.temp }}/fotos
+          if-no-files-found: ignore
+          retention-days: 7
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nexo-dock
