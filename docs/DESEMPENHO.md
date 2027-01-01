@@ -4,6 +4,20 @@
 
 Data: 31/12/2026. Compilação Release, sem outra carga na máquina.
 
+## Comparação 1.4.0 e 1.6.0 no Windows real
+
+Medida em 01/01/2027 no GitHub Actions (Windows Server 2025, sem GPU), com `scripts/medir-desempenho.ps1`, duas execuções. CPU em % de um núcleo.
+
+| Medida | 1.4.0 | 1.6.0 |
+|---|---|---|
+| Memória privada em repouso | 43 e 44 MB | 35 e 34 MB |
+| Memória privada depois de usar o launcher | 61 e 61 MB | 51 e 47 MB |
+| CPU com uma janela mudando de título 10 vezes por segundo | 18,1 e 17,6 % | 0,5 e 1,3 % |
+| CPU em repouso | 0,23 e 0,39 % | 0,31 e 1,09 % |
+| Abertura | 498 e 744 ms | 490 e 770 ms |
+
+O ganho está na memória e no trabalho causado por outros programas. A abertura não mudou. Em repouso a 1.6.0 não melhorou e ficou um pouco acima nas duas execuções; falta investigar se é variação da máquina.
+
 ## Resultados
 
 | Medida | Resultado | Como foi medido |

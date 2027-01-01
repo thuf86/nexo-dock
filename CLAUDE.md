@@ -4,17 +4,18 @@ Dock para Windows 10/11 que pode substituir a barra de tarefas e o menu Iniciar,
 
 ## Situação
 
-Atualizado em 31/12/2026. Confira antes de confiar: [Releases](https://github.com/thuf86/nexo-dock/releases) e [Actions](https://github.com/thuf86/nexo-dock/actions).
+Atualizado em 01/01/2027. Confira antes de confiar: [Releases](https://github.com/thuf86/nexo-dock/releases) e [Actions](https://github.com/thuf86/nexo-dock/actions).
 
 - **1.4.0**: última versão distribuída, na `main` (código e `instalador/Nexo-Dock-Setup.exe`).
 - **1.5.0**: atualização com um clique pelo GitHub. Pronta na branch `atualizacoes-github`, **ainda não publicada**. O fluxo do GitHub Actions passou inteiro no Windows real.
+- **1.6.0**: destaque no ícone dos aplicativos abertos, ícones mais nítidos, botão Restaurar configurações padrão e menos trabalho em segundo plano. Pronta na branch `destaque-aplicativos-abertos`, que já inclui a 1.5.0, **ainda não publicada**. O instalador de teste sai em Actions → Artifacts.
 - A `main` ainda não tem o workflow, o `docs/PUBLICAR.md` nem o botão novo: tudo isso está na branch.
 
-### Para publicar a 1.5.0, nesta ordem
+### Para publicar a 1.6.0 (leva a 1.5.0 junto), nesta ordem
 
 1. O dono cadastra o segredo `NEXO_DOCK_UPDATE_PRIVATE_KEY` em Settings → Secrets and variables → Actions. O Claude não consegue ver nem criar segredos; peça a confirmação.
-2. Levar `atualizacoes-github` para a `main`. Este arquivo existe nas duas: mantenha a versão mais nova.
-3. Criar e enviar a tag `v1.5.0` e acompanhar os três trabalhos: `compilar`, `publicar` e `confirmar`.
+2. Levar `destaque-aplicativos-abertos` para a `main`. Este arquivo existe nas duas: mantenha a versão mais nova.
+3. Criar e enviar a tag `v1.6.0` e acompanhar os três trabalhos: `compilar`, `publicar` e `confirmar`.
 4. Conferir o manifesto em `releases/latest/download/atualizacao.json` e o resultado de `confirmar`, que atualiza a 1.4.0 pelo botão com o download real. **Essa parte nunca rodou**, porque depende da primeira Release.
 5. Atualizar esta seção e apagar a branch.
 
@@ -51,7 +52,7 @@ Mudanças por versão: `docs/HISTORICO.md`. Pedido original: `docs/PROMPT.md`.
 | `src/NexoDock.Recovery` | Processo separado que devolve a barra se a dock falhar |
 | `installer/NexoDock.iss` | Instalador, cópia da versão anterior e volta automática |
 
-- Configurações em `%LocalAppData%\NexoDock\configuracoes.json`, com `CurrentSchema = 3`. Ao mudar o formato, aumente o número e escreva a migração em `SettingsStore.cs`.
+- Configurações em `%LocalAppData%\NexoDock\configuracoes.json`, com `CurrentSchema = 4`. Ao mudar o formato, aumente o número e escreva a migração em `SettingsStore.cs`.
 - Atualização: `UpdateFlow` → `Updater` → `UpdateVerifier`. Não mude o conteúdo coberto por `Signature`: versões antigas dependem dele.
 
 ## Compilar, testar e publicar
@@ -75,12 +76,18 @@ A chave privada original fica com o dono e no segredo do GitHub. Nunca coloque n
 - A 1.4.0 só é reconhecida pelo instalador novo por causa da pasta temporária `NexoDockAtualizacao*`. Não mude esse nome.
 - Caminhos com `\` dentro de um zip se comportam de modo diferente no Linux e no Windows. Confie no resultado do Windows.
 
+- Ícones: o Windows pode devolver imagens sem alfa pré-multiplicado, o que deixa pontos claros nas bordas. Tudo passa por `IconOptics` (Core), que corrige, reduz e equilibra o tamanho. Mudou a preparação, aumente `CacheVersion` em `IconService`.
+- Eventos de janela chegam sem parar (títulos de navegador e música). `Relayout` só redesenha se a dock mudou de tamanho ou lugar; não volte a invalidar tudo ali.
+- `scripts/testar-destaque.ps1` e `scripts/medir-desempenho.ps1` rodam no GitHub Actions; fotos e tabela ficam no artefato `fotos`.
+
 ## Ideias e pendências
 
 - Decisão do dono: incluir ou não as duas capturas do Windows dele, que mostram programas instalados.
 - Testar a atualização com o disco realmente cheio; até agora só a mensagem foi conferida.
 - Conferir em computadores reais a lista de `docs/VALIDACAO.md` (reinício, vários monitores, jogos em tela cheia, Microsoft Store).
 - Assinatura digital do instalador, para reduzir o aviso do SmartScreen (`compilar.ps1 -Certificado`).
+- CPU em repouso: na 1.6.0 ficou um pouco acima da 1.4.0 (`docs/DESEMPENHO.md`). Repetir a medida com mais tempo antes de concluir.
+- Ícones, próximos passos: buscar a versão grande de ícones antigos de baixa resolução.
 - Reduzir o tamanho do instalador, hoje com cerca de 56 MB.
 
 ## Como manter esta memória
