@@ -56,6 +56,19 @@ try {
   Write-Host "Resposta do botão: $r"
   if ($Versao) { Conferir ($r -match 'versão mais recente') 'depois de atualizar, o botão informa que está na versão mais recente' }
   else { Conferir ($r -match 'versão mais recente|Não foi possível consultar') 'o botão consulta o GitHub e responde' }
+  if (-not $Versao) {
+  # Botão "Restaurar padrão": muda preferências no arquivo, clica como uma pessoa e confere o que voltou e o que ficou.
+  Start-Process "$app\NexoDock.exe" '--sair' -Wait; Start-Sleep 4; Docks | Stop-Process -Force -ErrorAction SilentlyContinue
+  $j = Get-Content $cfg -Raw -Encoding utf8 | ConvertFrom-Json; $q = $j.Profiles[0]; $itens = @($q.Docks[0].Items).Count
+  $q.Name = 'Perfil do teste'; $q.ThemeId = 'nexo-neon'; $q.Docks[0].Layout.IconSize = 90; $j.Animation.Speed = 2; $j | ConvertTo-Json -Depth 40 | Set-Content $cfg -Encoding utf8
+  Start-Process "$app\NexoDock.exe"; Start-Sleep 8
+  $w = Configuracoes 'Geral'; Clicar (Achar $w '^Restaurar padrão$' 'Button')
+  $d = Janela $w '^Restaurar configurações padrão'; Clicar (Achar $d '^Restaurar padrão$' 'Button'); Start-Sleep 5
+  $j = Get-Content $cfg -Raw -Encoding utf8 | ConvertFrom-Json; $q = $j.Profiles[0]
+  Conferir ($q.ThemeId -eq 'nexo-dark' -and $q.Docks[0].Layout.IconSize -eq 48 -and $j.Animation.Speed -eq 1) 'tema, tamanho e efeitos voltaram ao padrão pelo botão'
+  Conferir ($q.Name -eq 'Perfil do teste' -and @($q.Docks[0].Items).Count -eq $itens) 'perfil e aplicativos fixados foram mantidos'
+  Conferir (@(Get-ChildItem $dados -Recurse -Filter 'antes-do-padrao-*.nexobackup').Count -eq 1) 'backup criado antes de restaurar'
+  }
 } catch {
   foreach ($f in "$dados\logs\nexodock.log", "$dados\logs\atualizacao.log") { if (Test-Path $f) { Write-Host "--- $f"; Get-Content $f -Tail 40 -Encoding utf8 | Write-Host } }
   if ($w) { try { Write-Host 'Textos na janela:'; Nomes $w | Select-Object -First 60 | Write-Host } catch { } }

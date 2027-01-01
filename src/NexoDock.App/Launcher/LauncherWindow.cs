@@ -61,7 +61,7 @@ public sealed class LauncherWindow : Window
         _search.TextChanged += (_, _) => { if (_hint is not null) _hint.Visibility = _search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; Refresh(); _debounce.Stop(); _debounce.Start(); }; _search.Tag = "busca"; System.Windows.Automation.AutomationProperties.SetName(_search, Prompt);
         _list.MouseLeftButtonUp += (_, e) => { if (Hit(e) is { } x) Run(x, false); }; _list.MouseRightButtonUp += (_, e) => { if (Hit(e) is { } x) { _list.SelectedItem = x; Menu(x); e.Handled = true; } };
         _cats.SelectionChanged += (_, _) => { if (_cats.SelectedItem is ListBoxItem { Tag: string c }) { _cat = c; if (_search.Text.Length > 0) _search.Clear(); else Refresh(); } };
-        PreviewKeyDown += OnKeys; Deactivated += (_, _) => { if (!_hold && IsLoaded) CloseAnimated(); }; Closed += (_, _) => { Nx.Apps.Changed -= OnApps; _cts?.Cancel(); _debounce.Stop(); }; Nx.Apps.Changed += OnApps; Build();
+        PreviewKeyDown += OnKeys; Deactivated += (_, _) => { if (!_hold && IsLoaded) CloseAnimated(); }; Closed += (_, _) => { Nx.Apps.Changed -= OnApps; _cts?.Cancel(); _debounce.Stop(); Nx.Icons.TrimLater(); }; Nx.Apps.Changed += OnApps; Build();
     }
     private string Prompt => _only ? "Pesquisar programas instalados" : "Pesquisar aplicativos, arquivos e configurações";
     private void OnApps() { BuildCategories(); Refresh(); }

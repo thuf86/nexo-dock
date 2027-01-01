@@ -3,6 +3,8 @@
 ## 1.6.0
 - Aplicativos abertos agora têm destaque no próprio ícone, mais forte no que está em uso. Os pontos embaixo saíram.
 - Ícones mais nítidos, sem pontos brancos nas bordas e com tamanho aparente equilibrado.
+- Novo botão Restaurar configurações padrão, em Configurações → Geral: aparência, tamanhos, efeitos e atalhos voltam ao padrão, sem perder aplicativos, grupos e perfis.
+- A dock trabalha menos quando outros programas mudam de título ou de janela e libera a memória dos ícones depois de fechar o launcher.
 - Quem preferir os indicadores antigos pode escolhê-los em Configurações → Aparência → Aplicativos abertos.
 
 ## 1.5.0

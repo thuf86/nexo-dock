@@ -20,6 +20,8 @@ public sealed class IconService
     public const int Size = 128;
     private const int Extracted = 256; private const string CacheVersion = "2-";
     private readonly ConcurrentDictionary<string, ImageSource?> _mem = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, WeakReference<ImageSource>> _idle = new(StringComparer.OrdinalIgnoreCase);
+    private System.Windows.Threading.DispatcherTimer? _trim;
     private readonly Dictionary<string, List<Action<ImageSource?>>> _waiting = new(StringComparer.OrdinalIgnoreCase);
     private readonly BlockingCollection<(string key, Func<ImageSource?> load)> _queue = [];
 
@@ -41,6 +43,7 @@ public sealed class IconService
     private void Request(string key, Func<ImageSource?> load, Action<ImageSource?> done)
     {
         if (_mem.TryGetValue(key, out var hit)) { done(hit); return; }
+        if (_idle.TryRemove(key, out var w) && w.TryGetTarget(out var alive)) { _mem[key] = alive; done(alive); return; }
         if (_waiting.TryGetValue(key, out var l)) { l.Add(done); return; }
         _waiting[key] = [done];
         _queue.Add((key, load));
@@ -111,9 +114,25 @@ public sealed class IconService
         return ToImage(new(c.PixelWidth, c.PixelHeight, px), size);
     }
 
+    /// <summary>
+    /// Devolve a memória dos ícones que nenhuma tela usa mais, pouco depois de fechar o launcher ou as configurações.
+    /// O que continua na tela é reaproveitado; o resto volta do disco quando for preciso.
+    /// </summary>
+    public void TrimLater()
+    {
+        _trim?.Stop();
+        _trim = new(TimeSpan.FromSeconds(8), System.Windows.Threading.DispatcherPriority.ApplicationIdle, (_, _) =>
+        {
+            _trim!.Stop();
+            foreach (var (k, v) in _mem) if (v is not null) { _idle[k] = new(v); _mem.TryRemove(k, out _); }
+            GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+            foreach (var (k, v) in _idle) if (!v.TryGetTarget(out _)) _idle.TryRemove(k, out _);
+        }, Application.Current.Dispatcher);
+    }
+
     public void ClearCache()
     {
-        _mem.Clear();
+        _mem.Clear(); _idle.Clear();
         foreach (var f in Directory.EnumerateFiles(AppPaths.IconCacheDir, "*.png")) try { File.Delete(f); } catch (IOException) { }
     }
 

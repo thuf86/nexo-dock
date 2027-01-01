@@ -65,6 +65,7 @@ public static class Nx
         Docks.Rebuild();
         ApplySettings();
         Apps.RefreshAsync();
+        Icons.TrimLater();
     }
 
     private static void Observe()

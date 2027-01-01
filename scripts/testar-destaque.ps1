@@ -26,10 +26,10 @@ try {
     $j = Get-Content $cfg -Raw -Encoding utf8 | ConvertFrom-Json; $j.FirstRunDone = $true; foreach ($q in $j.Profiles) { $q.ThemeId = $x[0] }; $j | ConvertTo-Json -Depth 40 | Set-Content $cfg -Encoding utf8
     (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Process "$app\NexoDock.exe"; Start-Sleep 12
     $antes = Foto "$($x[0])-fechados" $cor
-    $a = Start-Process charmap -PassThru; Start-Sleep 2; $b = Start-Process notepad -PassThru; Start-Sleep 5
+    $a = Start-Process charmap -PassThru; Start-Sleep 2; $b = Start-Process notepad -PassThru; Start-Sleep 5; Get-Process | Where-Object MainWindowTitle | ForEach-Object { Write-Host "Janela: $($_.ProcessName) | $($_.MainWindowTitle)" }
     $depois = Foto "$($x[0])-abertos" $cor
     $a, $b | Stop-Process -Force -ErrorAction SilentlyContinue
-    if ($depois -lt $antes + 60) { throw "FALHOU: o destaque não apareceu no tema $($x[0])." }; Write-Host "OK  destaque visível no tema $($x[0])"
+    if ($depois -lt $antes + 60) { Get-Content "$dados\logs\nexodock.log" -Tail 25 -Encoding utf8 | Write-Host; throw "FALHOU: o destaque não apareceu no tema $($x[0])." }; Write-Host "OK  destaque visível no tema $($x[0])"
   }
   if (Select-String -Path "$dados\logs\nexodock.log" -Pattern 'ERRO|Exception' -Quiet) { Get-Content "$dados\logs\nexodock.log" -Tail 40 -Encoding utf8 | Write-Host }
 } finally { Sair }

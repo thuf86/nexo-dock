@@ -85,7 +85,9 @@ As mudanças valem na hora.
 
 ## Backup
 
-Um backup automático é criado por dia, e os sete mais recentes são mantidos. Em **Configurações → Backup e restauração** você cria, exporta, restaura ou volta ao padrão de fábrica (um backup é feito antes).
+Um backup automático é criado por dia, e os sete mais recentes são mantidos. Em **Configurações → Backup e restauração** você cria, exporta, restaura ou recomeça do zero.
+
+**Restaurar configurações padrão**, em **Configurações → Geral**, devolve tema, tamanhos, posição, efeitos, comportamento e atalhos ao padrão. Aplicativos fixados, grupos, widgets, perfis e temas criados continuam. Um backup é feito antes, e por ele você pode desfazer. Para apagar também o que você montou, use **Backup e restauração → Apagar tudo e recomeçar**.
 
 ## Atualizar
 

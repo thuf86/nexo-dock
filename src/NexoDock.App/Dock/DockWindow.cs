@@ -75,18 +75,20 @@ public sealed class DockWindow : Window
             {
                 // Aplicativos abertos ficam depois do último programa fixado, antes da área de utilitários.
                 int at = l.FindLastIndex(x => x.Item1.IsLaunchable || x.Item1.Kind == DockItemKind.Group) + 1; if (at == 0) at = l.Count;
-                bool sep = at > 0 && Nx.Settings.ActiveProfile.SeparateRunningApps; int k = at; if (sep) l.Insert(k++, (new DockItem { Id = "sep:exec", Kind = DockItemKind.Separator }, false, []));
+                bool sep = at > 0 && Nx.Settings.ActiveProfile.SeparateRunningApps; int k = at; if (sep) l.Insert(k++, (Separator("sep:exec"), false, []));
                 foreach (var g in groups) l.Insert(k++, (Running(g.Key, g.First()), false, g.ToList()));
             }
         }
         if (Nx.Settings.ActiveProfile.SeparatePinned)
             for (int i = l.Count - 1; i > 0; i--)
                 if (l[i].Item2 && l[i - 1].Item2 && DockSizing.NeedsSeparator(l[i - 1].Item1, l[i].Item1))
-                    l.Insert(i, (new DockItem { Id = "sep:auto:" + l[i].Item1.Id, Kind = DockItemKind.Separator }, false, []));
+                    l.Insert(i, (Separator("sep:auto:" + l[i].Item1.Id), false, []));
         Surface.SetItems(l); Relayout();
     }
 
     private readonly Dictionary<string, DockItem> _transient = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Reaproveita o mesmo separador: um objeto novo a cada evento faria a dock redesenhá-lo sem necessidade.</summary>
+    private DockItem Separator(string id) => _transient.TryGetValue(id, out var i) ? i : _transient[id] = new() { Id = id, Kind = DockItemKind.Separator };
     private DockItem Running(string key, AppWindow w)
     {
         if (_transient.TryGetValue(key, out var i)) return i;
@@ -97,8 +99,8 @@ public sealed class DockWindow : Window
 
     // ---- Posição ----
     /// <summary>A espessura depende do tema: só os indicadores abaixo do ícone ocupam espaço.</summary>
-    public void OnTheme() { if (Surface.Thickness != _thickness) Relayout(); else Surface.InvalidateBack(); }
-    private double _thickness;
+    public void OnTheme() { if (Surface.Thickness != _thickness) Relayout(); Surface.InvalidateBack(); }
+    private double _thickness; private object? _placed;
 
     public void Relayout()
     {
@@ -123,7 +125,10 @@ public sealed class DockWindow : Window
         Native.GetWindowRect(_hwnd, out var cur);
         if (cur.Left != _win.Left || cur.Top != _win.Top || cur.Width != _win.Width || cur.Height != _win.Height)
             Native.SetWindowPos(_hwnd, Native.HWND_TOPMOST, _win.Left, _win.Top, _win.Width, _win.Height, Native.SWP_NOACTIVATE | Native.SWP_NOOWNERZORDER);
-        _edge.Place(l.Side, b, sc); Surface.InvalidateBack();
+        _edge.Place(l.Side, b, sc);
+        // Títulos e janelas de outros programas mudam o tempo todo: só redesenha se a dock mudou de tamanho ou lugar.
+        object placed = (_win, _dockRect, sc, (Surface.Origin, Surface.BackMin, Surface.BackMax, Surface.Edge), (Surface.Icon, Surface.Spacing, Surface.Pad, Surface.Mag, Surface.Side));
+        if (!placed.Equals(_placed)) { _placed = placed; Surface.InvalidateBack(); }
         ReserveSpace(edge + Surface.Thickness + 4);
         CheckObstruction();
     }

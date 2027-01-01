@@ -48,6 +48,26 @@ public static class DefaultSettings
         return items;
     }
 
+    /// <summary>
+    /// Volta aparência, tamanhos, efeitos, comportamento e atalhos ao padrão, sem apagar o que a pessoa montou:
+    /// perfis, aplicativos fixados, grupos, widgets, temas criados e favoritos. Também mantém a integração com o
+    /// Windows e a escolha de privacidade. Devolve uma cópia; o original não muda.
+    /// </summary>
+    public static AppSettings RestorePreferences(AppSettings current)
+    {
+        var s = SettingsStore.Deserialize(SettingsStore.Serialize(current)); var g = s.General;
+        s.General = new() { ReplaceTaskbar = g.ReplaceTaskbar, ReplaceStartKey = g.ReplaceStartKey, StartWithWindows = g.StartWithWindows, AutoRestart = g.AutoRestart, TrackRecents = g.TrackRecents };
+        s.Animation = new(); s.Hotkeys = new();
+        s.Launcher = new() { Favorites = s.Launcher.Favorites, Categories = s.Launcher.Categories };
+        var d = new DockProfile();
+        foreach (var p in s.Profiles)
+        {
+            p.ThemeId = d.ThemeId; p.Frame = d.Frame; p.ShowRunningApps = d.ShowRunningApps; p.SeparateRunningApps = d.SeparateRunningApps; p.SeparatePinned = d.SeparatePinned;
+            p.Behavior = new(); foreach (var k in p.Docks) k.Layout = new();
+        }
+        return s;
+    }
+
     /// <summary>Modelos de grupo oferecidos na criação: nome, ícone e cor.</summary>
     public static readonly (string Name, string Glyph, string Color)[] GroupTemplates =
     [

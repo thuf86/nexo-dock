@@ -53,6 +53,29 @@ public class IconOpticsTests
     }
 }
 
+public class RestorePreferencesTests
+{
+    [Fact]
+    public void Volta_ao_padrao_sem_apagar_o_que_a_pessoa_montou()
+    {
+        var s = DefaultSettings.Create(); var p = s.ActiveProfile; p.Name = "Meu"; s.FirstRunDone = true;
+        s.Profiles.Add(DefaultSettings.CreateProfile("Outro", "code")); s.Profiles[1].Main.Layout.IconSize = 90;
+        p.Main.Items.Add(new() { Kind = DockItemKind.Group, Name = "Redes", Children = [new() { Kind = DockItemKind.Url, Name = "Site", Target = "https://exemplo.com" }] });
+        var t = ThemeCatalog.Clone(ThemeCatalog.BuiltIn[0], "meu", "Meu tema"); s.CustomThemes.Add(t); p.ThemeId = "meu";
+        p.Main.Layout.Side = DockSide.Left; p.Main.Layout.IconSize = 100; p.Behavior.Mode = VisibilityMode.AlwaysVisible; p.SeparatePinned = true; p.Frame = DockFrame.IconsOnly;
+        s.Animation.Speed = 2; s.Animation.LaunchEffect = LaunchEffect.None; s.Hotkeys.ToggleDock = "Ctrl+Alt+Q"; s.General.ShowLabels = false; s.General.ReplaceTaskbar = true; s.General.TrackRecents = false; s.Launcher.Favorites.Add("app");
+
+        var r = DefaultSettings.RestorePreferences(s); var q = r.ActiveProfile; var l = new LayoutSettings();
+        Assert.All(r.Profiles, x => { Assert.Equal("nexo-dark", x.ThemeId); Assert.Equal(l.IconSize, x.Main.Layout.IconSize); });
+        Assert.Equal(DockSide.Bottom, q.Main.Layout.Side); Assert.Equal(VisibilityMode.FullscreenHide, q.Behavior.Mode); Assert.False(q.SeparatePinned); Assert.Equal(DockFrame.Full, q.Frame);
+        Assert.Equal(1, r.Animation.Speed); Assert.Equal(LaunchEffect.Bounce, r.Animation.LaunchEffect); Assert.Equal(new HotkeySettings().ToggleDock, r.Hotkeys.ToggleDock); Assert.True(r.General.ShowLabels);
+
+        Assert.Equal(["Meu", "Outro"], r.Profiles.Select(x => x.Name)); Assert.Equal(p.Main.Items.Select(i => i.Id), q.Main.Items.Select(i => i.Id)); Assert.Equal("Site", q.Main.Items.Last().Children[0].Name);
+        Assert.Single(r.CustomThemes); Assert.True(r.General.ReplaceTaskbar); Assert.False(r.General.TrackRecents); Assert.True(r.FirstRunDone); Assert.Equal(["app"], r.Launcher.Favorites);
+        Assert.Equal(100, p.Main.Layout.IconSize); // o original não muda
+    }
+}
+
 public class IndicatorTests
 {
     [Fact]
