@@ -62,6 +62,7 @@ public static class Ui
     {
         var b = new Button();
         if (style is not null) b.Style = (Style)Application.Current.FindResource(style);
+        if (text.Length > 0) System.Windows.Automation.AutomationProperties.SetName(b, text); // com ícone, o leitor de tela não acha o texto sozinho
         object content = text;
         if (glyph is not null)
         {

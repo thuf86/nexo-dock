@@ -100,6 +100,7 @@ jobs:
         run: ./scripts/testar-botao.ps1 -Instalador (Resolve-Path dist/Nexo-Dock-Setup.exe)
 
       - name: Conferir na tela o destaque dos aplicativos abertos
+        if: success() || failure()
         run: ./scripts/testar-destaque.ps1 -Instalador (Resolve-Path dist/Nexo-Dock-Setup.exe) -Saida "$env:RUNNER_TEMP/fotos"
 
       - name: TEMPORARIO fotos no registro
